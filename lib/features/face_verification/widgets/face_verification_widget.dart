@@ -601,53 +601,83 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
     final controller = _controller;
     final ready = controller != null && controller.value.isInitialized;
 
-    return AspectRatio(
-      aspectRatio: 3 / 4,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: AppColors.brownDark.withValues(alpha: 0.12),
-            width: 2,
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (ready)
-                Transform.flip(flipX: true, child: CameraPreview(controller))
-              else
-                _buildCameraPlaceholder(),
-              if (ready)
-                CustomPaint(
-                  painter: _FaceOvalPainter(
-                    color: _ovalColor,
-                    showShade: !_verified,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth;
+        final panelWidth = maxWidth > 420 ? 420.0 : maxWidth;
+        return Center(
+          child: SizedBox(
+            width: panelWidth,
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.brownDark.withValues(alpha: 0.12),
+                    width: 2,
                   ),
                 ),
-              if (ready)
-                Positioned(
-                  top: 14,
-                  left: 14,
-                  right: 14,
-                  child: Center(child: _buildStatusBadge()),
-                ),
-              if (ready) _buildCornerGuides(),
-              if (_verifying)
-                Positioned.fill(
-                  child: Container(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    child: const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (ready)
+                        _buildCameraPreview(controller)
+                      else
+                        _buildCameraPlaceholder(),
+                      if (ready)
+                        CustomPaint(
+                          painter: _FaceOvalPainter(
+                            color: _ovalColor,
+                            showShade: !_verified,
+                          ),
+                        ),
+                      if (ready)
+                        Positioned(
+                          top: 14,
+                          left: 14,
+                          right: 14,
+                          child: Center(child: _buildStatusBadge()),
+                        ),
+                      if (ready) _buildCornerGuides(),
+                      if (_verifying)
+                        Positioned.fill(
+                          child: Container(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            child: const Center(
+                              child: CircularProgressIndicator(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
+              ),
+            ),
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCameraPreview(CameraController controller) {
+    final size = controller.value.previewSize;
+    if (size == null || size.width == 0 || size.height == 0) {
+      return Transform.flip(flipX: true, child: CameraPreview(controller));
+    }
+
+    // previewSize is landscape on most devices; swap to match portrait UI.
+    final previewSize = Size(size.height, size.width);
+
+    return FittedBox(
+      fit: BoxFit.cover,
+      child: SizedBox(
+        width: previewSize.width,
+        height: previewSize.height,
+        child: Transform.flip(flipX: true, child: CameraPreview(controller)),
       ),
     );
   }

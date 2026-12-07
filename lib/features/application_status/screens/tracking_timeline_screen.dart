@@ -13,8 +13,9 @@ import '../../face_verification/screens/face_verification_screen.dart';
 
 class TrackingTimelineScreen extends StatefulWidget {
   final int lamaranId;
+  final String? action;
 
-  const TrackingTimelineScreen({super.key, required this.lamaranId});
+  const TrackingTimelineScreen({super.key, required this.lamaranId, this.action});
 
   @override
   State<TrackingTimelineScreen> createState() => _TrackingTimelineScreenState();
@@ -29,6 +30,7 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
   Map<String, dynamic>? _data;
   Map<String, dynamic>? _wawancara;
   List<dynamic> _timelineData = [];
+  bool _autoActionHandled = false;
 
   @override
   void initState() {
@@ -36,6 +38,60 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
     initializeDateFormatting('id_ID', null).then((_) {
       _fetchDetailLamaran();
     });
+  }
+
+  void _maybeHandleAction() {
+    if (_autoActionHandled) return;
+    final action = widget.action;
+    if (action == null || action.isEmpty) return;
+    _autoActionHandled = true;
+    if (action == 'open_modal_wawancara' && _wawancara != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showWawancaraModal();
+      });
+    }
+  }
+
+  void _showWawancaraModal() {
+    final w = _wawancara;
+    if (w == null) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFFFDF2E2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Detail Jadwal Wawancara',
+            style: TextStyle(color: Color(0xFF422E26), fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _modalRow('Tanggal', (w['tanggal_wawancara'] ?? '-').toString()),
+            _modalRow('Lokasi', (w['lokasi'] ?? '-').toString()),
+            _modalRow('Tempat/Link', (w['tempat_link'] ?? '-').toString()),
+            _modalRow('Catatan', (w['catatan'] ?? '-').toString()),
+            _modalRow('Status', (w['status'] ?? '-').toString()),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup',
+                  style: TextStyle(color: Color(0xFF422E26), fontWeight: FontWeight.bold))),
+        ],
+      ),
+    );
+  }
+
+  Widget _modalRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RichText(
+          text: TextSpan(style: const TextStyle(color: Colors.black87, fontSize: 13), children: [
+        TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.bold)),
+        TextSpan(text: value),
+      ])),
+    );
   }
 
   Future<void> _fetchDetailLamaran() async {
@@ -92,6 +148,7 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
             }
             _isLoading = false;
           });
+      _maybeHandleAction();
         } else {
           setState(() {
             _errorMessage = "Gagal memuat data detail lamaran.";

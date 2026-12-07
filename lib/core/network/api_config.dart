@@ -1,7 +1,7 @@
 class ApiConfig {
   // Base URL Utama (Cukup ganti di sini jika pindah server/lokal)
   static const String baseUrl =
-      'https://cofe-job.cicd.my.id/api/v1'; // Contoh IP
+      'http://127.0.0.1:8000/api/v1'; // Contoh IP
   // static const String baseUrl = 'http://localhost:8000/api'; // Contoh Chrome Web
 
   // --- DAFTAR ROUTE / ENDPOINT API ---
@@ -9,7 +9,8 @@ class ApiConfig {
   // Fitur Autentikasi
   static const String login = '$baseUrl/auth/login';
   static const String registerPelamar = '$baseUrl/auth/daftar-pelamar';
-  static const String logout = '$baseUrl/logout';
+  static const String kirimOtpRegistrasi = '$baseUrl/auth/kirim-otp-registrasi';
+  static const String logout = "$baseUrl/logout";
   static const String googleAuth = "$baseUrl/auth/google-auth";
   static const String forgotPassword = '$baseUrl/auth/forgot-password';
   static const String resetPassword  = '$baseUrl/auth/reset-password';

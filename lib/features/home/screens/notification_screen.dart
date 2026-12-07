@@ -166,31 +166,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
         if (mounted) {
           _fetchNotifications();
-
-          // 🔥 POP UP REAL-TIME: Snack Bar Melayang Elegan saat aplikasi aktif
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.star_rounded, color: Color(0xFFF0B85E)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      "$judulRealtime: $pesanRealtime",
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ],
-              ),
-              backgroundColor: const Color(0xFF422E26),
-              behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.all(16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              duration: const Duration(seconds: 4),
-            ),
-          );
         }
       });
 

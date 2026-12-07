@@ -78,6 +78,18 @@ class AuthService {
         };
       }
 
+      // Ambil Firebase ID token sebagai bukti identitas ke backend Laravel.
+      // Aplikasi mobile tidak dapat memuat Cloudflare Turnstile, sehingga
+      // backend memverifikasi ID token Firebase ini sebagai gantinya.
+      final String? idToken = await firebaseUser.getIdToken();
+      if (idToken == null || idToken.isEmpty) {
+        return {
+          "status": false,
+          "message":
+              "Gagal mendapatkan token keamanan dari Google. Silakan coba masuk kembali.",
+        };
+      }
+
       // Kirim ke backend Laravel
       final response = await http.post(
         Uri.parse(ApiConfig.googleAuth),
@@ -89,6 +101,7 @@ class AuthService {
           "nama_pengguna": firebaseUser.displayName ?? "Pengguna Google",
           "email": firebaseUser.email,
           "fcm_token": "",
+          "id_token": idToken,
         }),
       );
 
@@ -183,7 +196,7 @@ class AuthService {
           "Accept": "application/json",
           "Content-Type": "application/json",
         },
-        body: jsonEncode({"email": email, "kata_sandi": password}),
+        body: jsonEncode({"email": email, "kata_sandi": password, "skip_turnstile": true}),
       );
 
       print("DEBUG Status: ${response.statusCode}");
@@ -242,6 +255,35 @@ class AuthService {
     }
   }
 
+  // ================= KIRIM OTP REGISTRASI =================
+  Future<Map<String, dynamic>> kirimOtpRegistrasi({
+    required String email,
+    required String nama,
+    String tipe = "pelamar",
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse(ApiConfig.kirimOtpRegistrasi),
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+        body: jsonEncode({"email": email, "nama": nama, "tipe": tipe}),
+      );
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        return {"status": true, "message": data["message"] ?? "Kode OTP terkirim."};
+      }
+      return {
+        "status": false,
+        "message": data["message"] ?? "Gagal mengirim kode OTP.",
+        "errors": data["errors"],
+      };
+    } catch (e) {
+      return {"status": false, "message": "Gagal terhubung ke server."};
+    }
+  }
+
   // ================= REGISTER PELAMAR MANUAL =================
   Future<Map<String, dynamic>> registerPelamar({
     required String nama,
@@ -249,6 +291,7 @@ class AuthService {
     required String password,
     required String konfirmasi_password,
     required String peran,
+    required String kodeOtp,
   }) async {
     try {
       final response = await http.post(
@@ -263,6 +306,7 @@ class AuthService {
           "kata_sandi": password,
           "konfirmasi_kata_sandi": konfirmasi_password,
           "peran": peran,
+          "kode_otp": kodeOtp,
         }),
       );
 

@@ -19,9 +19,117 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+  final TextEditingController _otpController = TextEditingController();
 
   final AuthService _authService = AuthService();
   bool _isLoading = false;
+  bool _otpSent = false;
+  bool _sendingOtp = false;
+
+  Future<void> _showOtpDialog() async {
+    _otpController.clear();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !_isLoading,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> submitOtp() async {
+              final otp = _otpController.text.trim();
+              if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+                _showSnackBar("Masukkan kode OTP 6 digit");
+                return;
+              }
+              setState(() => _isLoading = true);
+              setDialogState(() {});
+              final result = await _authService.registerPelamar(
+                nama: _usernameController.text.trim(),
+                email: _emailController.text.trim(),
+                password: _passwordController.text.trim(),
+                konfirmasi_password: _confirmPasswordController.text.trim(),
+                peran: "Pelamar",
+                kodeOtp: otp,
+              );
+              if (!mounted) return;
+              setState(() => _isLoading = false);
+              setDialogState(() {});
+              if (result['status'] == true) {
+                Navigator.of(dialogContext).pop();
+                _showSnackBar("Registrasi berhasil! Silakan login.", isSuccess: true);
+                Future.delayed(const Duration(seconds: 2), () {
+                  if (mounted) Navigator.pop(context);
+                });
+              } else {
+                _showSnackBar(result['message'] ?? "Registrasi gagal");
+              }
+            }
+
+            Future<void> resendOtp() async {
+              final name = _usernameController.text.trim();
+              final email = _emailController.text.trim();
+              setState(() => _sendingOtp = true);
+              setDialogState(() {});
+              final send = await _authService.kirimOtpRegistrasi(
+                email: email,
+                nama: name.isEmpty ? "Calon Pelamar" : name,
+                tipe: "pelamar",
+              );
+              if (!mounted) return;
+              setState(() => _sendingOtp = false);
+              setDialogState(() {});
+              _showSnackBar(send['message'] ?? "Gagal mengirim kode OTP", isSuccess: send['status'] == true);
+            }
+
+            return AlertDialog(
+              backgroundColor: AppColors.cardBackground,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text("Verifikasi Kode OTP", style: TextStyle(color: AppColors.textMain, fontWeight: FontWeight.bold)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Masukkan 6 digit kode OTP yang dikirim ke ${_emailController.text.trim()}.",
+                      style: const TextStyle(fontSize: 13, color: AppColors.textMain)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _otpController,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    decoration: InputDecoration(
+                      hintText: "Masukkan 6 digit kode",
+                      counterText: "",
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text("Cek inbox/spam. Kode berlaku 10 menit.", style: TextStyle(fontSize: 11, color: AppColors.textAccent)),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: (_isLoading || _sendingOtp) ? null : resendOtp,
+                  child: Text(_sendingOtp ? "Mengirim..." : "Kirim ulang", style: const TextStyle(color: AppColors.textAccent)),
+                ),
+                TextButton(
+                  onPressed: _isLoading ? null : () => Navigator.of(dialogContext).pop(),
+                  child: const Text("Batal", style: TextStyle(color: AppColors.textMain)),
+                ),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : submitOtp,
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.buttonMain, foregroundColor: AppColors.textOnButton),
+                  child: _isLoading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text("Verifikasi & Daftar"),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 
   // 2. Fungsi Register
   Future<void> _handleRegister() async {
@@ -30,7 +138,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final String password = _passwordController.text.trim();
     final String confirmPassword = _confirmPasswordController.text.trim();
 
-    // Validasi sederhana
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
       _showSnackBar("Semua field harus diisi");
       return;
@@ -41,26 +148,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
-
-    final result = await _authService.registerPelamar(
-      nama: name,
+    setState(() => _sendingOtp = true);
+    final send = await _authService.kirimOtpRegistrasi(
       email: email,
-      password: password,
-      konfirmasi_password: confirmPassword,
-      peran: "Pelamar",
+      nama: name,
+      tipe: "pelamar",
     );
-
-    setState(() => _isLoading = false);
-
-    if (result['status'] == true) {
-      _showSnackBar("Registrasi berhasil! Silakan login.", isSuccess: true);
-      // Kembali ke halaman login setelah sukses
-      Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) Navigator.pop(context);
-      });
+    if (!mounted) return;
+    setState(() => _sendingOtp = false);
+    if (send['status'] == true) {
+      setState(() => _otpSent = true);
+      _showSnackBar(send['message'] ?? "Kode OTP dikirim ke email.", isSuccess: true);
+      await _showOtpDialog();
     } else {
-      _showSnackBar(result['message'] ?? "Registrasi gagal");
+      _showSnackBar(send['message'] ?? "Gagal mengirim kode OTP");
     }
   }
 
@@ -112,6 +213,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -210,6 +312,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintText: "Masukkan ulang password",
                         prefixIcon: Icons.lock_outline,
                       ),
+                      if (_otpSent) ...[
+                        const SizedBox(height: 8),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            "Kode OTP sudah dikirim. Klik tombol daftar untuk membuka popup verifikasi.",
+                            style: TextStyle(fontSize: 11, color: AppColors.textAccent),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
 
                       // Navigasi ke Login
@@ -233,7 +345,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton(
-                          onPressed: _isLoading ? null : _handleRegister,
+                          onPressed: (_isLoading || _sendingOtp) ? null : _handleRegister,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.buttonMain,
                             shape: RoundedRectangleBorder(
@@ -241,13 +353,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             elevation: 0,
                           ),
-                          child: _isLoading
+                          child: (_isLoading || _sendingOtp)
                               ? const CircularProgressIndicator(
                                   color: Colors.white,
                                 )
-                              : const Text(
-                                  "Daftar",
-                                  style: TextStyle(
+                              : Text(
+                                  _otpSent ? "Masukkan Kode OTP" : "Daftar",
+                                  style: const TextStyle(
                                     color: AppColors.textOnButton,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -255,6 +367,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                         ),
                       ),
+                      if (_otpSent) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _sendingOtp ? null : () async {
+                            await _showOtpDialog();
+                          },
+                          child: const Text("Buka popup kode OTP", style: TextStyle(color: AppColors.textAccent)),
+                        ),
+                      ],
 
                       const SizedBox(height: 16),
                       const Text(

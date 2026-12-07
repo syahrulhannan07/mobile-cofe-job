@@ -94,16 +94,18 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   }
 
   void _scrollToBottom({bool jump = false}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!_scrollController.hasClients) return;
-
+      // beri waktu layout/keyboard settle
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      if (!_scrollController.hasClients) return;
       final target = _scrollController.position.maxScrollExtent;
       if (jump) {
         _scrollController.jumpTo(target);
       } else {
         _scrollController.animateTo(
           target,
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
         );
       }
@@ -167,21 +169,17 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
     final width = math.min(media.size.width - 24, 400.0);
     final isKeyboardVisible = keyboardHeight > 0;
 
+    final availableAboveKeyboard =
+        media.size.height - media.padding.top - keyboardHeight - 16;
     final panelHeight = isKeyboardVisible
-        ? (media.size.height -
-                  media.padding.top -
-                  keyboardHeight -
-                  8 -
-                  12)
-              .clamp(240.0, 560.0)
-              .toDouble()
+        ? (availableAboveKeyboard * 0.55).clamp(260.0, 420.0).toDouble()
         : (media.size.height -
                   media.padding.top -
                   bottomNavigationSpace -
                   56 -
                   10 -
                   12)
-              .clamp(240.0, 560.0)
+              .clamp(280.0, 520.0)
               .toDouble();
 
     return Stack(
@@ -345,50 +343,39 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   }
 
   Widget _buildHeader() {
+    final keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      padding: EdgeInsets.fromLTRB(14, keyboardVisible ? 8 : 12, 10, keyboardVisible ? 8 : 12),
       decoration: const BoxDecoration(
         color: _brown,
-        border: Border(
-          bottom: BorderSide(color: Color(0x4DC69C6D)),
-        ),
+        border: Border(bottom: BorderSide(color: Color(0x4DC69C6D))),
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
-            padding: const EdgeInsets.all(9),
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: _gold.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: Image.asset(
-              'assets/icon_chatbot.png',
-              fit: BoxFit.contain,
-            ),
+            child: Image.asset('assets/icon_chatbot.png', fit: BoxFit.contain),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
+          const SizedBox(width: 10),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Bantuan AI - CafeBot',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'Online • Biasanya balas dalam detik',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                  ),
-                ),
+                if (!keyboardVisible) ...const [
+                  SizedBox(height: 2),
+                  Text('Online - biasanya balas dalam detik',
+                      style: TextStyle(color: Colors.white70, fontSize: 11)),
+                ],
               ],
             ),
           ),
@@ -401,11 +388,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: _closeChat,
-                child: const Icon(
-                  Icons.close_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
               ),
             ),
           ),
@@ -416,12 +399,14 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
 
   Widget _buildMessageList(double panelWidth) {
     final extraCount = (_isLoading ? 1 : 0) + (_error != null ? 1 : 0);
+    final keyboard = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
       color: _chatBackground,
       child: ListView.builder(
         controller: _scrollController,
-        padding: const EdgeInsets.all(16),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(14, 12, 14, keyboard > 0 ? 8 : 12),
         itemCount: _messages.length + extraCount,
         itemBuilder: (context, index) {
           if (index < _messages.length) {
@@ -484,7 +469,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   List<InlineSpan> _formatMessage(String text) {
     final normalized = text.replaceAll(
       RegExp(r'^(\s*)- ', multiLine: true),
-      r'$1• ',
+      r'• ',
     );
     final spans = <InlineSpan>[];
     final boldPattern = RegExp(r'\*\*(.+?)\*\*', dotAll: true);
@@ -561,95 +546,86 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   }
 
   Widget _buildInputArea() {
-    final canSend =
-        !_isLoading && _inputController.text.trim().isNotEmpty;
+    final canSend = !_isLoading && _inputController.text.trim().isNotEmpty;
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _border)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _inputController,
-              focusNode: _inputFocus,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.send,
-              textCapitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => _sendMessage(),
-              cursorColor: _brown,
-              style: const TextStyle(
-                fontSize: 13.5,
-                color: Color(0xFF3E3E3E),
-              ),
-              decoration: InputDecoration(
-                hintText: 'Ketik pesan di sini...',
-                hintStyle: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 13,
-                ),
-                isDense: true,
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _inputBorder),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _inputBorder),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: _gold, width: 1.5),
+    return SafeArea(
+      top: false,
+      bottom: false,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(10, 8, 10, bottomInset > 0 ? 8 : 10),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: _border)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _inputController,
+                focusNode: _inputFocus,
+                minLines: 1,
+                maxLines: 3,
+                textInputAction: TextInputAction.send,
+                textCapitalization: TextCapitalization.sentences,
+                onSubmitted: (_) => _sendMessage(),
+                onTap: _scrollToBottom,
+                cursorColor: _brown,
+                style: const TextStyle(fontSize: 13.5, color: Color(0xFF3E3E3E)),
+                decoration: InputDecoration(
+                  hintText: 'Ketik pesan di sini...',
+                  hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _inputBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _inputBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: _gold, width: 1.5),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: canSend ? _sendMessage : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _brown,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: _brown.withValues(alpha: 0.4),
-                disabledForegroundColor: Colors.white70,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 42,
+              child: ElevatedButton(
+                onPressed: canSend ? _sendMessage : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _brown,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: _brown.withValues(alpha: 0.4),
+                  disabledForegroundColor: Colors.white70,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Kirim',
+                        style:
+                            TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               ),
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text(
-                      'Kirim',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
