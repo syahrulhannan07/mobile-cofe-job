@@ -362,15 +362,31 @@ class AuthService {
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         return {
           "status": true,
-          "message": data["message"] ?? "Link reset password telah dikirim ke email Anda.",
+          "message": data["message"] ??
+              "Link reset password telah dikirim ke email Anda.",
         };
       } else {
+        String errorMessage =
+            "Email tidak terdaftar atau terjadi kesalahan.";
+        if (data is Map) {
+          if (data["errors"] is Map && (data["errors"] as Map).isNotEmpty) {
+            final firstError = (data["errors"] as Map).values.first;
+            if (firstError is List && firstError.isNotEmpty) {
+              errorMessage = firstError.first.toString();
+            } else if (firstError != null) {
+              errorMessage = firstError.toString();
+            }
+          } else if (data["message"] != null &&
+              data["message"].toString().trim().isNotEmpty) {
+            errorMessage = data["message"].toString();
+          }
+        }
         return {
           "status": false,
-          "message": data["message"] ?? "Email tidak terdaftar atau terjadi kesalahan.",
+          "message": errorMessage,
         };
       }
     } catch (e) {

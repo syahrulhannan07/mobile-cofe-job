@@ -662,7 +662,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: IconButton(
                               icon: const Icon(
                                 Icons.arrow_back_rounded,
-                                color: coffeeBrown,
+                                color: AppColors.textMain,
                               ),
                               onPressed: () => Navigator.pop(context),
                             ),
@@ -672,7 +672,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 20,
-                              color: coffeeBrown,
+                              color: AppColors.textMain,
                             ),
                           ),
                         ],

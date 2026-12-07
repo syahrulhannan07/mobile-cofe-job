@@ -94,10 +94,22 @@ class _LowonganScreenState extends State<LowonganScreen> {
     }
   }
 
+  String _extractLokasi(dynamic item) {
+    final direct = (item['lokasi'] ?? item['lokasi_kerja'] ?? '')
+        .toString()
+        .trim();
+    if (direct.isNotEmpty) return direct;
+    final perusahaan = item['perusahaan'];
+    if (perusahaan is Map) {
+      return (perusahaan['alamat_perusahaan'] ?? '').toString().trim();
+    }
+    return '';
+  }
+
   List<String> _locationsOf(List<dynamic> items) {
     final set = <String>{};
     for (final item in items) {
-      final lokasi = (item['lokasi'] ?? '').toString().trim();
+      final lokasi = _extractLokasi(item);
       if (lokasi.isNotEmpty) set.add(lokasi);
     }
     final result = set.toList()..sort();
@@ -118,8 +130,7 @@ class _LowonganScreenState extends State<LowonganScreen> {
           posisi.contains(query) ||
           perusahaan.contains(query);
       final matchesLokasi =
-          _selectedLokasi == null ||
-          (item['lokasi'] ?? '').toString().trim() == _selectedLokasi;
+          _selectedLokasi == null || _extractLokasi(item) == _selectedLokasi;
       return matchesSearch && matchesLokasi;
     }).toList();
   }
@@ -241,7 +252,7 @@ class _LowonganScreenState extends State<LowonganScreen> {
                 ),
               ),
             ),
-            if (_locationsOf(_allLowongan).isNotEmpty) ...[
+            if (!_isLoading && _errorMessage.isEmpty) ...[
               const SizedBox(height: 14),
               _buildLokasiFilter(),
             ],
@@ -289,10 +300,12 @@ class _LowonganScreenState extends State<LowonganScreen> {
                             _selectedLokasi ?? 'Lokasi',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFFC69C6D),
+                              color: _selectedLokasi != null
+                                  ? const Color(0xFF4B2E2B)
+                                  : const Color(0xFFC69C6D),
                             ),
                           ),
                         ),

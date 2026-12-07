@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../features/auth/services/auth_service.dart';
+import '../widgets/coffee_auth_backdrop.dart';
 
 /// Halaman Atur Ulang Password — langkah 2
 ///
@@ -131,54 +132,89 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: _status == 'form'
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new,
-                    color: AppColors.textMain),
-                onPressed: () => Navigator.pop(context),
-              )
-            : const SizedBox.shrink(),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
+      body: Stack(
+        children: [
+          const CoffeeAuthBackdrop(),
+          SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+              child: Column(
+                children: [
+                  if (_status == 'form')
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Material(
+                        color: const Color(0xFFFFFCF8),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE4D1B9),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Color(0xFF3B261C),
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 18),
 
-              // ── Logo ──────────────────────────────────────────────────────
-              Center(
-                child: Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFE4C4),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.all(12),
-                  child: Image.asset(
-                    'assets/logo_cafe_job.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.lock_reset_rounded,
-                      size: 50,
-                      color: Color(0xFF7B5E43),
+                  // ── Logo ──────────────────────────────────────────────────────
+                  Center(
+                    child: Container(
+                      width: 100,
+                      height: 100,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFCF8),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFE4D1B9),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                const Color(0xFF3B261C).withValues(alpha: 0.10),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/logo_cofe_job.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                          Icons.lock_reset_rounded,
+                          size: 48,
+                          color: Color(0xFF7B5E43),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
-              // Konten berganti sesuai status
-              if (_status == 'form') _buildFormPasswordBaru(),
-              if (_status == 'berhasil') _buildStatusBerhasil(),
-              if (_status == 'gagal') _buildStatusGagal(),
-            ],
+                  // Konten berganti sesuai status
+                  if (_status == 'form') _buildFormPasswordBaru(),
+                  if (_status == 'berhasil') _buildStatusBerhasil(),
+                  if (_status == 'gagal') _buildStatusGagal(),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -370,19 +406,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 16),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text(
-            "← Kembali ke halaman masuk",
-            style: TextStyle(
-              color: AppColors.buttonMain,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ),

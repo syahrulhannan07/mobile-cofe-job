@@ -568,8 +568,8 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
           const SizedBox(height: 8),
           Text(
             _isAttendance
-                ? 'Lakukan presensi saat Anda sudah hadir dan siap mengikuti wawancara. Wajah akan dicocokkan dengan foto profil Anda, lalu kehadiran dicatat setelah verifikasi berhasil.'
-                : 'Wajah Anda akan dicocokkan dengan foto profil untuk memverifikasi identitas sebelum lamaran dikirim.',
+                ? 'Lakukan presensi saat Anda sudah hadir dan siap mengikuti wawancara.'
+                : 'Verifikasi identitas anda menggunakan scan Wajah sebelum lamaran dikirim.',
             style: TextStyle(
               fontSize: 13,
               color: Colors.white.withValues(alpha: 0.85),
@@ -577,21 +577,6 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'Foto profil dan hasil kamera diproses oleh Face++ melalui server C.A.F.E. Job. Server hanya menyimpan hasil verifikasi, bukan gambar hasil pemindaian.',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.white.withValues(alpha: 0.75),
-                height: 1.5,
-              ),
-            ),
-          ),
         ],
       ),
     );

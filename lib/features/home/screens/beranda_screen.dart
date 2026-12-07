@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/colors.dart';
 import 'tutorial_screen.dart';
 import 'perusahaan_screen.dart';
-import 'bantuan_screen.dart';
+import 'tips_karier_screen.dart';
 import 'profile_screen.dart';
 import 'notification_screen.dart';
 import '../../jobs/screens/detail_lowongan_screen.dart';
@@ -174,160 +174,190 @@ class _BerandaScreenState extends State<BerandaScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: SafeArea(
-        child: FutureBuilder<Map<String, dynamic>>(
-          future: _berandaData,
-          builder: (context, snapshot) {
-            // State Loading saat aplikasi mengambil data dari database
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const LoadingKopi(
-                pesan: 'Menyeduh Beranda...',
-              );
-            }
-
-            // State Error jika server mati atau bermasalah
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.wifi_off_rounded,
-                      size: 50,
-                      color: Colors.grey,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      "Gagal terhubung ke internet",
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _berandaData = fetchBerandaData();
-                        });
-                      },
-                      child: const Text(
-                        "Coba Lagi",
-                        style: TextStyle(color: AppColors.brownDark),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            // Mengambil list data dari snapshot API
-            final data = snapshot.data ?? {};
-            final List lowonganList = data['lowongan_terbaru'] ?? [];
-            final List perusahaanList = data['perusahaan_populer'] ?? [];
-
-            return RefreshIndicator(
-              onRefresh: () async {
-                setState(() {
-                  _berandaData = fetchBerandaData();
-                });
-              },
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Header Profil & Notif
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            userName.toUpperCase(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: AppColors.textMain,
-                            ),
+        child: Column(
+          children: [
+            const SizedBox(height: 20),
+            // 1. Navbar Kapsul Sticky (Profil & Notif)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.brownLight,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          userName.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: AppColors.textMain,
                           ),
-                          Row(
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.notifications_none_rounded,
-                                      color: AppColors.textMain,
-                                      size: 28,
-                                    ),
-                                    onPressed: () async {
-                                      await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (context) => NotificationScreen(
-                                            onUnreadChanged: (count) {
-                                              if (mounted) setState(() => _unreadCount = count);
-                                            },
-                                          ),
-                                        ),
-                                      );
-                                      _fetchUnreadCount();
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                              Icons.notifications_none_rounded,
+                              color: AppColors.textMain,
+                              size: 26,
+                            ),
+                            onPressed: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => NotificationScreen(
+                                    onUnreadChanged: (count) {
+                                      if (mounted) {
+                                        setState(() => _unreadCount = count);
+                                      }
                                     },
                                   ),
-                                  if (_unreadCount > 0)
-                                    Positioned(
-                                      right: 6,
-                                      top: 6,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          padding: const EdgeInsets.all(3),
-                                          constraints: const BoxConstraints(
-                                            minWidth: 18,
-                                            minHeight: 18,
-                                          ),
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFFE53935),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Text(
-                                            _unreadCount > 99 ? '99+' : '$_unreadCount',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.bold,
-                                              height: 1.1,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
-                                        ),
-                                      ),
+                                ),
+                              );
+                              _fetchUnreadCount();
+                            },
+                          ),
+                          if (_unreadCount > 0)
+                            Positioned(
+                              right: 6,
+                              top: 6,
+                              child: IgnorePointer(
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE53935),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    _unreadCount > 99 ? '99+' : '$_unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.1,
                                     ),
-                                ],
-                              ),
-                              const SizedBox(width: 4),
-                              GestureDetector(
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const ProfileScreen(),
-                                  ),
-                                ),
-                                child: const CircleAvatar(
-                                  radius: 20,
-                                  backgroundColor: AppColors.brownLight,
-                                  child: Icon(
-                                    Icons.person,
-                                    color: AppColors.textMain,
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
+                        ],
+                      ),
+                      const SizedBox(width: 4),
+                      GestureDetector(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ProfileScreen(),
+                          ),
+                        ),
+                        child: const CircleAvatar(
+                          radius: 18,
+                          backgroundColor: AppColors.brownDark,
+                          child: Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: FutureBuilder<Map<String, dynamic>>(
+                future: _berandaData,
+                builder: (context, snapshot) {
+                  // State Loading saat aplikasi mengambil data dari database
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const LoadingKopi(
+                      pesan: 'Menyeduh Beranda...',
+                    );
+                  }
+
+                  // State Error jika server mati atau bermasalah
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            "Gagal terhubung ke internet",
+                            style: TextStyle(color: Colors.grey[600]),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _berandaData = fetchBerandaData();
+                              });
+                            },
+                            child: const Text(
+                              "Coba Lagi",
+                              style: TextStyle(color: AppColors.brownDark),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 24),
+                    );
+                  }
 
-                    // 2. Banner Utama Auto-Scroll
-                    _buildBanner(),
+                  // Mengambil list data dari snapshot API
+                  final data = snapshot.data ?? {};
+                  final List lowonganList = data['lowongan_terbaru'] ?? [];
+                  final List perusahaanList = data['perusahaan_populer'] ?? [];
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      setState(() {
+                        _berandaData = fetchBerandaData();
+                      });
+                    },
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(top: 10, bottom: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 2. Banner Utama Auto-Scroll
+                          _buildBanner(),
                     const SizedBox(height: 24),
 
                     // 3. Menu Icons
@@ -350,9 +380,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ),
                           _buildMenuButton(
                             context,
-                            Icons.mark_as_unread_rounded,
-                            "Bantuan",
-                            const BantuanScreen(),
+                            Icons.menu_book_rounded,
+                            "Tips Karier",
+                            const TipsKarierScreen(),
                           ),
                         ],
                       ),
@@ -486,11 +516,14 @@ class _BerandaScreenState extends State<BerandaScreen> {
                               }).toList(),
                             ),
                           ),
-                  ],
-                ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
