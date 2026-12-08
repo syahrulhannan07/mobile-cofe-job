@@ -2,9 +2,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/network/api_config.dart';
+import '../../auth/screens/login_screen.dart';
+import '../../auth/services/auth_service.dart';
 import 'tracking_timeline_screen.dart';
 import '../../auth/widgets/loading_kopi.dart';
 
@@ -20,6 +21,7 @@ class _StatusScreenState extends State<StatusScreen> {
   String kataKunci = "";
   List<dynamic> dataLamaran = [];
   bool _isLoading = true;
+  bool _isSessionExpired = false;
   String? _errorMessage;
 
   final TextEditingController _searchController = TextEditingController();
@@ -36,21 +38,30 @@ class _StatusScreenState extends State<StatusScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchDataLamaran() async {
+  Future<void> _fetchDataLamaran({bool isRetry = false}) async {
     if (!mounted) return;
     setState(() {
       _isLoading = true;
+      _isSessionExpired = false;
       _errorMessage = null;
     });
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      String? token = prefs.getString("token");
+      String? token = await AuthService.ensureValidToken();
+      if (token == null || token.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _isSessionExpired = true;
+          _errorMessage = "Sesi Anda telah berakhir. Silakan login kembali.";
+          _isLoading = false;
+        });
+        return;
+      }
 
       debugPrint("=== FETCHING RIWAYAT LAMARAN ===");
       debugPrint("URL: ${ApiConfig.riwayatLamaran}");
 
-      final response = await http.get(
+      var response = await http.get(
         Uri.parse(ApiConfig.riwayatLamaran),
         headers: {
           "Accept": "application/json",
@@ -58,7 +69,22 @@ class _StatusScreenState extends State<StatusScreen> {
         },
       );
 
+      if (response.statusCode == 401 && !isRetry) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await http.get(
+            Uri.parse(ApiConfig.riwayatLamaran),
+            headers: {
+              "Accept": "application/json",
+              "Authorization": "Bearer $refreshed",
+            },
+          );
+        }
+      }
+
       debugPrint("Response Status Code: ${response.statusCode}");
+
+      if (!mounted) return;
 
       if (response.statusCode == 200) {
         final resData = jsonDecode(response.body);
@@ -75,6 +101,7 @@ class _StatusScreenState extends State<StatusScreen> {
         }
       } else if (response.statusCode == 401) {
         setState(() {
+          _isSessionExpired = true;
           _errorMessage = "Sesi Anda telah berakhir. Silakan login kembali.";
           _isLoading = false;
         });
@@ -414,17 +441,37 @@ class _StatusScreenState extends State<StatusScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 15),
-            ElevatedButton.icon(
-              onPressed: _fetchDataLamaran,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF0B85E),
+            if (_isSessionExpired)
+              ElevatedButton.icon(
+                onPressed: () async {
+                  await AuthService.clearSession(signOutFirebase: true);
+                  if (!mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brownDark,
+                ),
+                icon: const Icon(Icons.login_rounded, color: Colors.white),
+                label: const Text(
+                  "Login Kembali",
+                  style: TextStyle(color: Colors.white),
+                ),
+              )
+            else
+              ElevatedButton.icon(
+                onPressed: _fetchDataLamaran,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF0B85E),
+                ),
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                label: const Text(
+                  "Coba Lagi",
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
-              icon: const Icon(Icons.refresh, color: Colors.white),
-              label: const Text(
-                "Coba Lagi",
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
           ],
         ),
       ),

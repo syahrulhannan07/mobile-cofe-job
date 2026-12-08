@@ -727,7 +727,7 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
     if (_verified) {
       color = const Color(0xFF16A34A);
       icon = Icons.verified_rounded;
-      label = 'Terverifikasi';
+      label = 'Verifikasi berhasil';
     } else if (_verifying) {
       color = const Color(0xFFD97706);
       icon = Icons.hourglass_top_rounded;
@@ -973,8 +973,8 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
                   const SizedBox(height: 4),
                   Text(
                     _isAttendance
-                        ? 'Kehadiran Anda telah tercatat. Perusahaan telah diberi tahu bahwa Anda hadir dan siap diwawancarai.'
-                        : 'Wajah Anda sesuai dengan foto profil. Silakan kirim lamaran untuk menyelesaikan proses.',
+                        ? 'Presensi wawancara berhasil. Kehadiran Anda telah tercatat.'
+                        : 'Wajah Anda terverifikasi. Silakan klik tombol Kirim Lamaran untuk menyelesaikan proses.',
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF166534),
@@ -989,9 +989,12 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
       );
     }
 
-    final title = result.faceDetected == false
-        ? 'Wajah belum terlihat jelas'
-        : 'Wajah belum dapat diverifikasi';
+    const title = 'Verifikasi gagal';
+    final detailMessage = result.faceDetected == false
+        ? 'Wajah belum terlihat jelas. Pastikan pencahayaan cukup dan posisikan wajah di dalam bingkai.'
+        : (result.message.isNotEmpty
+            ? result.message
+            : 'Pastikan wajah terlihat jelas dan pencahayaan cukup, lalu coba lagi.');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1036,9 +1039,7 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
           ),
           const SizedBox(height: 8),
           Text(
-            result.message.isNotEmpty
-                ? result.message
-                : 'Pastikan wajah terlihat jelas dan pencahayaan cukup, lalu coba lagi.',
+            detailMessage,
             style: const TextStyle(
               fontSize: 12,
               color: Color(0xFF7A5C2E),

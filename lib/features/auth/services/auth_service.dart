@@ -123,6 +123,7 @@ class AuthService {
         if (token != null) {
           await prefs.setString("token", token);
           await prefs.setBool("isLoggedIn", true);
+          await prefs.setString("auth_method", "google");
 
           if (responseData != null) {
             if (responseData['id_pengguna'] != null) {
@@ -215,6 +216,7 @@ class AuthService {
 
           await prefs.setString("token", token);
           await prefs.setBool("isLoggedIn", true);
+          await prefs.setString("auth_method", "manual");
 
           if (userProfile['id_pengguna'] != null) {
             int? idInt = int.tryParse(userProfile['id_pengguna'].toString());
@@ -460,8 +462,156 @@ class AuthService {
     }
   }
 
+  static Future<String?>? _refreshInFlight;
+
+  /// Cek apakah JWT sudah kedaluwarsa (atau akan kedaluwarsa dalam [leeway]).
+  /// Jika bukan JWT 3-segmen (misal token Sanctum opaque), kembalikan false.
+  static bool isTokenExpired(
+    String? token, {
+    Duration leeway = const Duration(minutes: 5),
+  }) {
+    if (token == null || token.trim().isEmpty) return true;
+    final parts = token.trim().split('.');
+    if (parts.length != 3) return false;
+
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final payloadJson = utf8.decode(base64Url.decode(normalized));
+      final payload = jsonDecode(payloadJson);
+      if (payload is! Map) return false;
+      final expRaw = payload['exp'];
+      final int? exp = expRaw is num
+          ? expRaw.toInt()
+          : int.tryParse(expRaw?.toString() ?? '');
+      if (exp == null) return false;
+      final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      return nowSeconds >= (exp - leeway.inSeconds);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Kembalikan token yang valid; jika kadaluarsa coba perbarui diam-diam.
+  static Future<String?> ensureValidToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+    if (!isLoggedIn) return null;
+
+    final token = prefs.getString('token');
+    if (token != null && token.isNotEmpty && !isTokenExpired(token)) {
+      return token;
+    }
+
+    return refreshSessionToken();
+  }
+
+  /// Perbarui token backend diam-diam menggunakan sesi Firebase Google aktif.
+  static Future<String?> refreshSessionToken() {
+    final inFlight = _refreshInFlight;
+    if (inFlight != null) return inFlight;
+
+    final future = _performRefreshSessionToken().whenComplete(() {
+      _refreshInFlight = null;
+    });
+    _refreshInFlight = future;
+    return future;
+  }
+
+  static Future<String?> _performRefreshSessionToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+      if (!isLoggedIn) return null;
+
+      User? firebaseUser = FirebaseAuth.instance.currentUser;
+      firebaseUser ??= await FirebaseAuth.instance
+          .authStateChanges()
+          .first
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
+      if (firebaseUser == null) return null;
+
+      final String? idToken = await firebaseUser.getIdToken(true);
+      if (idToken == null || idToken.isEmpty) return null;
+
+      final response = await http
+          .post(
+            Uri.parse(ApiConfig.googleAuth),
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'nama_pengguna': firebaseUser.displayName ??
+                  prefs.getString('user_name') ??
+                  'Pengguna Google',
+              'email': firebaseUser.email ?? prefs.getString('userEmail') ?? '',
+              'fcm_token': prefs.getString('fcm_token') ?? '',
+              'id_token': idToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        return null;
+      }
+
+      final data = jsonDecode(response.body);
+      final responseData = data['data'];
+      final String? newToken = data['token']?.toString() ??
+          (responseData is Map ? responseData['token']?.toString() : null);
+      if (newToken == null || newToken.isEmpty) return null;
+
+      await prefs.setString('token', newToken);
+      await prefs.setBool('isLoggedIn', true);
+      await prefs.setString('auth_method', 'google');
+
+      if (responseData is Map) {
+        if (responseData['id_pengguna'] != null) {
+          final idInt = int.tryParse(responseData['id_pengguna'].toString());
+          if (idInt != null) await prefs.setInt('user_id', idInt);
+        }
+        final nama = responseData['nama_pengguna']?.toString() ?? '';
+        if (nama.isNotEmpty) {
+          await prefs.setString('user_name', nama);
+          await prefs.setString('userName', nama);
+        }
+        await prefs.setString(
+          'userEmail',
+          responseData['email']?.toString() ?? '',
+        );
+        await prefs.setString(
+          'userRole',
+          responseData['peran']?.toString() ?? 'Pelamar',
+        );
+      }
+
+      return newToken;
+    } catch (e) {
+      debugPrint('Silent session refresh error: $e');
+      return null;
+    }
+  }
+
+  /// Bersihkan sesi lokal saat logout atau saat sesi benar-benar tidak dapat dipulihkan.
+  static Future<void> clearSession({bool signOutFirebase = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.setBool('isLoggedIn', false);
+    await prefs.remove('auth_method');
+
+    if (signOutFirebase) {
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
+      try {
+        await GoogleSignIn().signOut();
+      } catch (_) {}
+    }
+  }
+
   // ================= LOGOUT =================
   Future<void> logout() async {
+    await clearSession(signOutFirebase: true);
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
   }

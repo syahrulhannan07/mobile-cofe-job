@@ -515,7 +515,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Mulai langkah pertamamu bersama CAFE JOB',
+                    'Mulai langkah pertamamu bersama CafeJob',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -556,7 +556,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           label: 'Email',
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
-                          hintText: 'nama@email.com',
+                          hintText: 'Masukkan email',
                           prefixIcon: Icons.email_outlined,
                         ),
                         const SizedBox(height: 15),
@@ -650,7 +650,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 12),
                               child: Text(
-                                'atau daftar dengan',
+                                'atau',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
@@ -742,7 +742,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF6B4C35),
-                            decoration: TextDecoration.underline,
                             decorationColor: Color(0xFF6B4C35),
                           ),
                         ),

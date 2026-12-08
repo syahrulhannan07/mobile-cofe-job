@@ -240,7 +240,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     isDense: true,
                     filled: true,
                     fillColor: const Color(0xFFFAF5EE),
-                    hintText: 'contoh@email.com',
+                    hintText: 'Masukkan email',
                     hintStyle: const TextStyle(
                       color: Color(0xFFA68B77),
                       fontSize: 13.5,
@@ -375,7 +375,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               ),
                             )
                           : const Text(
-                              'Kirim Link Reset',
+                              'Kirim',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,

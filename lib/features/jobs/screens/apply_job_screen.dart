@@ -101,6 +101,7 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
         if (_controller.lamaranTerkirim) {
           return ApplicationSuccessScreen(
             jobTitle: _controller.jobTitle,
+            lamaranId: int.tryParse(_controller.idLamaran ?? ''),
           );
         }
 

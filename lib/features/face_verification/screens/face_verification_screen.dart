@@ -45,7 +45,8 @@ class FaceVerificationScreen extends StatelessWidget {
             idLamaran: idLamaran,
             idWawancara: idWawancara,
             profilePhoto: profilePhoto,
-            onVerified: (outcome) {
+            onVerified: (outcome) async {
+              await Future<void>.delayed(const Duration(milliseconds: 850));
               if (!context.mounted) return;
               Navigator.pop(context, outcome);
             },

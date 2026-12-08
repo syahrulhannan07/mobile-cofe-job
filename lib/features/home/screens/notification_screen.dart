@@ -7,6 +7,7 @@ import '../../../core/network/api_config.dart';
 import 'package:firebase_messaging/firebase_messaging.dart'; // 🔥 IMPORT REPLACEMENT: Menggunakan FCM menggantikan Pusher
 import 'dart:async';
 import '../../application_status/screens/tracking_timeline_screen.dart';
+import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 import '../../jobs/screens/detail_lowongan_screen.dart';
 import 'profile_screen.dart';
@@ -55,10 +56,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
   // 1. MENGAMBIL HISTORI NOTIFIKASI DARI REST API BACKEND
   Future<void> _fetchNotifications() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+      String? token = await AuthService.ensureValidToken();
 
       if (token == null || token.isEmpty) {
+        if (!mounted) return;
         setState(() {
           _errorMessage = "Sesi login tidak ditemukan. Silakan login kembali.";
           _isLoading = false;
@@ -66,13 +67,26 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return;
       }
 
-      final response = await http.get(
+      var response = await http.get(
         Uri.parse(ApiConfig.notificationsEndpoint),
         headers: {
           'Authorization': 'Bearer $token',
           'Accept': 'application/json',
         },
       );
+
+      if (response.statusCode == 401) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await http.get(
+            Uri.parse(ApiConfig.notificationsEndpoint),
+            headers: {
+              'Authorization': 'Bearer $refreshed',
+              'Accept': 'application/json',
+            },
+          );
+        }
+      }
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);

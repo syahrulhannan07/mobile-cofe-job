@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/network/api_config.dart';
+import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -133,21 +134,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _fetchProfileData() async {
     setState(() => _isLoading = true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+      final token = await AuthService.ensureValidToken();
 
       if (token == null || token.isEmpty) {
         _showSnackBar("Token tidak ditemukan. Silakan login ulang.");
         return;
       }
 
-      final response = await http.get(
+      var response = await http.get(
         Uri.parse(ApiConfig.profile),
         headers: {
           'Authorization': 'Bearer $token',
           'Accept': 'application/json',
         },
       );
+
+      if (response.statusCode == 401) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await http.get(
+            Uri.parse(ApiConfig.profile),
+            headers: {
+              'Authorization': 'Bearer $refreshed',
+              'Accept': 'application/json',
+            },
+          );
+        }
+      }
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);

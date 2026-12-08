@@ -3,16 +3,15 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_exception.dart';
+import '../../auth/services/auth_service.dart';
 import '../models/job_application_start.dart';
 
 class JobApplicationService {
   static Future<String> _requireToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
+    final token = await AuthService.ensureValidToken();
 
     if (token == null || token.isEmpty) {
       throw const ApiException(

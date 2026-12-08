@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/network/api_config.dart';
+import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 import '../../face_verification/models/face_verification_outcome.dart';
 import '../../face_verification/screens/face_verification_screen.dart';
@@ -102,14 +103,13 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
         _errorMessage = null;
       });
 
-      final prefs = await SharedPreferences.getInstance();
-      String? token = prefs.getString("token");
+      final token = await AuthService.ensureValidToken();
 
       final String targetedUrl = ApiConfig.detailLamaran(widget.lamaranId);
       debugPrint("=== CALLING DETAIL API ===");
       debugPrint("Targeted URL: $targetedUrl");
 
-      final response = await http.get(
+      var response = await http.get(
         Uri.parse(targetedUrl),
         headers: {
           'Content-Type': 'application/json',
@@ -117,6 +117,20 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
           'Authorization': 'Bearer $token',
         },
       );
+
+      if (response.statusCode == 401) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await http.get(
+            Uri.parse(targetedUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $refreshed',
+            },
+          );
+        }
+      }
 
       debugPrint("Detail Response Code: ${response.statusCode}");
       debugPrint("Detail Body: ${response.body}");

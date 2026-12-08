@@ -43,8 +43,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     await prefs.setString('userEmail', userData['email'] ?? '');
+    await prefs.setString('user_name', userData['nama_pengguna'] ?? '');
     await prefs.setString('userName', userData['nama_pengguna'] ?? '');
     await prefs.setString('userRole', userData['peran'] ?? '');
+    await prefs.setString('auth_method', 'manual');
   }
 
   // Mengirim Token FCM ke Laravel Backend menggunakan ApiConfig
@@ -296,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Masuk dan temukan karier impianmu di dunia kopi',
+                      'Masuk dan temukan karier impianmu di CafeJob',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13.5,
@@ -331,7 +333,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             label: 'Email',
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
-                            hintText: 'nama@email.com',
+                            hintText: 'Masukkan email',
                             prefixIcon: Icons.email_outlined,
                           ),
                           const SizedBox(height: 16),
@@ -444,7 +446,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 12),
                                 child: Text(
-                                  'atau masuk dengan',
+                                  'atau',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
@@ -543,7 +545,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF6B4C35),
-                              decoration: TextDecoration.underline,
                               decorationColor: Color(0xFF6B4C35),
                             ),
                           ),

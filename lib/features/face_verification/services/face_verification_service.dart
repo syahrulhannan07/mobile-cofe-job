@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/api_config.dart';
+import '../../auth/services/auth_service.dart';
 import '../models/face_verification_outcome.dart';
 
 class FaceVerificationService {
@@ -33,19 +33,35 @@ class FaceVerificationService {
     required Map<String, dynamic> payload,
   }) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
-      final response = await http
-          .post(
-            Uri.parse(endpoint),
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 60));
+      final token = await AuthService.ensureValidToken();
+      if (token == null || token.isEmpty) {
+        return FaceVerificationOutcome.failure(
+          'Sesi login berakhir. Silakan login kembali.',
+          statusCode: 401,
+        );
+      }
+
+      Future<http.Response> send(String authToken) {
+        return http
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $authToken',
+              },
+              body: jsonEncode(payload),
+            )
+            .timeout(const Duration(seconds: 60));
+      }
+
+      var response = await send(token);
+      if (response.statusCode == 401) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await send(refreshed);
+        }
+      }
 
       Map<String, dynamic> body = {};
       try {

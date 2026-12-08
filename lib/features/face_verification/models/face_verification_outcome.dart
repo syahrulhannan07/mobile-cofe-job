@@ -4,8 +4,6 @@ class FaceVerificationOutcome {
   final bool success;
   final String message;
   final int? statusCode;
-  final double? confidence;
-  final double? threshold;
   final bool? faceDetected;
   final Map<String, dynamic>? presensi;
   final String? statusJadwal;
@@ -14,8 +12,6 @@ class FaceVerificationOutcome {
     required this.success,
     required this.message,
     this.statusCode,
-    this.confidence,
-    this.threshold,
     this.faceDetected,
     this.presensi,
     this.statusJadwal,
@@ -28,7 +24,7 @@ class FaceVerificationOutcome {
   }) {
     return FaceVerificationOutcome(
       success: false,
-      message: message,
+      message: _sanitizeMessage(message, success: false),
       statusCode: statusCode,
       faceDetected: faceDetected,
     );
@@ -42,18 +38,12 @@ class FaceVerificationOutcome {
         ? Map<String, dynamic>.from(body['data'] as Map)
         : null;
     final success = statusCode == 200 && body['status'] == 'success';
-    final message = body['message']?.toString() ?? '';
+    final rawMessage = body['message']?.toString() ?? '';
 
     return FaceVerificationOutcome(
       success: success,
-      message: message.isNotEmpty
-          ? message
-          : (success
-                ? 'Verifikasi wajah berhasil.'
-                : 'Verifikasi wajah belum berhasil. Silakan coba lagi.'),
+      message: _sanitizeMessage(rawMessage, success: success),
       statusCode: statusCode,
-      confidence: _toDouble(body['confidence']),
-      threshold: _toDouble(body['threshold']),
       faceDetected: body['face_detected'] is bool
           ? body['face_detected'] as bool
           : null,
@@ -64,8 +54,19 @@ class FaceVerificationOutcome {
     );
   }
 
-  static double? _toDouble(dynamic value) {
-    if (value is num) return value.toDouble();
-    return double.tryParse(value?.toString() ?? '');
+  static final RegExp _scoreLeakPattern = RegExp(
+    r'(kemiripan|similarity|confidence|threshold|score|skor|\d+(?:[.,]\d+)?\s*%)',
+    caseSensitive: false,
+  );
+
+  static String _sanitizeMessage(String raw, {required bool success}) {
+    if (success) {
+      return 'Verifikasi berhasil.';
+    }
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || _scoreLeakPattern.hasMatch(trimmed)) {
+      return 'Verifikasi gagal. Wajah belum sesuai atau belum terlihat jelas, silakan coba lagi.';
+    }
+    return trimmed;
   }
 }

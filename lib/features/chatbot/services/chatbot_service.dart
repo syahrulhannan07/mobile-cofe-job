@@ -1,33 +1,42 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_config.dart';
+import '../../auth/services/auth_service.dart';
 import '../models/chat_message.dart';
 
 class ChatbotService {
   static Future<ChatMessage> sendMessage(List<ChatMessage> messages) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
+    String? token = await AuthService.ensureValidToken();
 
     if (token == null || token.isEmpty) {
       throw Exception('Sesi login tidak ditemukan. Silakan login kembali.');
     }
 
-    final response = await http
-        .post(
-          Uri.parse(ApiConfig.chatbotAsk),
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-          body: jsonEncode({
-            'messages': messages.map((message) => message.toJson()).toList(),
-          }),
-        )
-        .timeout(const Duration(seconds: 60));
+    Future<http.Response> postWith(String authToken) {
+      return http
+          .post(
+            Uri.parse(ApiConfig.chatbotAsk),
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $authToken',
+            },
+            body: jsonEncode({
+              'messages': messages.map((message) => message.toJson()).toList(),
+            }),
+          )
+          .timeout(const Duration(seconds: 60));
+    }
+
+    var response = await postWith(token);
+    if (response.statusCode == 401) {
+      final refreshed = await AuthService.refreshSessionToken();
+      if (refreshed != null && refreshed.isNotEmpty) {
+        response = await postWith(refreshed);
+      }
+    }
 
     Map<String, dynamic> data;
     try {

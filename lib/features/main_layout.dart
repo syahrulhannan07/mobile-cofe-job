@@ -1,6 +1,7 @@
 // lib/features/home/main_layout.dart
 import 'package:flutter/material.dart';
 import '../core/constants/colors.dart';
+import 'auth/services/auth_service.dart';
 import 'chatbot/widgets/floating_chatbot.dart';
 import 'home/screens/beranda_screen.dart';
 import 'jobs/screens/lowongan_screen.dart';
@@ -17,13 +18,28 @@ class MainLayout extends StatefulWidget {
   State<MainLayout> createState() => _MainLayoutState();
 }
 
-class _MainLayoutState extends State<MainLayout> {
+class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
   late int _currentIndex;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex; // pakai initialIndex dari constructor
+    AuthService.ensureValidToken();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AuthService.ensureValidToken();
+    }
   }
 
   // Daftar halaman yang akan ditampilkan

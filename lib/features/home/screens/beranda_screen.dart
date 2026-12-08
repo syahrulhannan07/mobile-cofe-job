@@ -13,6 +13,7 @@ import 'notification_screen.dart';
 import '../../jobs/screens/detail_lowongan_screen.dart';
 import 'detail_perusahaan_screen.dart';
 import '../../../core/network/api_config.dart';
+import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 
 class BerandaScreen extends StatefulWidget {
@@ -88,24 +89,39 @@ class _BerandaScreenState extends State<BerandaScreen> {
   Future<void> _loadUserData() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      userName = prefs.getString("user_name") ?? "User";
+      userName =
+          prefs.getString("user_name") ??
+          prefs.getString("userName") ??
+          "User";
     });
   }
 
   // Mengambil jumlah notifikasi yang belum dibaca untuk badge lonceng
   Future<void> _fetchUnreadCount() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('token');
+      final token = await AuthService.ensureValidToken();
       if (token == null || token.isEmpty) return;
 
-      final response = await http.get(
+      var response = await http.get(
         Uri.parse(ApiConfig.notificationsEndpoint),
         headers: {
           'Authorization': 'Bearer $token',
           'Accept': 'application/json',
         },
       );
+
+      if (response.statusCode == 401) {
+        final refreshed = await AuthService.refreshSessionToken();
+        if (refreshed != null && refreshed.isNotEmpty) {
+          response = await http.get(
+            Uri.parse(ApiConfig.notificationsEndpoint),
+            headers: {
+              'Authorization': 'Bearer $refreshed',
+              'Accept': 'application/json',
+            },
+          );
+        }
+      }
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

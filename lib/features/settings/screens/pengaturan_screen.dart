@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/colors.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../auth/services/auth_service.dart';
 import '../../../core/network/api_config.dart';
 
 class PengaturanScreen extends StatefulWidget {
@@ -18,9 +19,7 @@ class _PengaturanScreenState extends State<PengaturanScreen> {
   // --- LOGIKA UTAMA LOGOUT ---
   Future<void> _performLogout() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('token');
-      await prefs.setBool('isLoggedIn', false);
+      await AuthService.clearSession(signOutFirebase: true);
 
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -285,9 +284,7 @@ class _UbahEmailScreenState extends State<UbahEmailScreen> {
               ),
             ),
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('token');
-              await prefs.setBool('isLoggedIn', false);
+              await AuthService.clearSession(signOutFirebase: true);
 
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
@@ -481,9 +478,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
               ),
             ),
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('token');
-              await prefs.setBool('isLoggedIn', false);
+              await AuthService.clearSession(signOutFirebase: true);
 
               if (mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
