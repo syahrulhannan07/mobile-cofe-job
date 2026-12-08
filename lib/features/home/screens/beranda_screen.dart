@@ -179,8 +179,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
             const SizedBox(height: 20),
             // 1. Navbar Kapsul Sticky (Profil & Notif)
             Container(
+              height: 58,
               margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.brownLight,
@@ -221,6 +222,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         clipBehavior: Clip.none,
                         children: [
                           IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
                             icon: const Icon(
                               Icons.notifications_none_rounded,
                               color: AppColors.textMain,
@@ -244,8 +250,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ),
                           if (_unreadCount > 0)
                             Positioned(
-                              right: 6,
-                              top: 6,
+                              right: 2,
+                              top: 2,
                               child: IgnorePointer(
                                 child: Container(
                                   padding: const EdgeInsets.all(3),

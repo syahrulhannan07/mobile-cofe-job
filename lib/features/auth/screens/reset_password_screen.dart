@@ -133,10 +133,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const CoffeeAuthBackdrop(),
-          SafeArea(
-            child: SingleChildScrollView(
+          SizedBox.expand(
+            child: SafeArea(
+              child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
               child: Column(
@@ -213,6 +215,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ],
               ),
             ),
+          ),
           ),
         ],
       ),

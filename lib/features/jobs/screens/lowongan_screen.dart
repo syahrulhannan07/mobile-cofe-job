@@ -203,51 +203,29 @@ class _LowonganScreenState extends State<LowonganScreen> {
             ),
             const SizedBox(height: 20),
 
-            // 2. Search Bar
+            // 2. Search Bar (disamakan dengan halaman Perusahaan)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: TextField(
                 controller: _searchController,
                 onChanged: _filterSearch,
                 decoration: InputDecoration(
-                  hintText: "Cari posisi lowongan",
-                  hintStyle: const TextStyle(
-                    color: AppColors.textMain,
-                    fontSize: 14,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: AppColors.textMain,
-                  ),
+                  hintText: "Cari posisi lowongan...",
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(
-                            Icons.clear_rounded,
-                            color: AppColors.textMain,
-                            size: 20,
-                          ),
+                          icon: const Icon(Icons.clear, color: Colors.grey),
                           onPressed: () {
                             _searchController.clear();
-                            _filterSearch("");
+                            _filterSearch('');
                           },
                         )
                       : null,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   filled: true,
-                  fillColor: Colors.transparent,
-                  enabledBorder: OutlineInputBorder(
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
-                    borderSide: const BorderSide(
-                      color: AppColors.textMain,
-                      width: 1,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: const BorderSide(
-                      color: AppColors.brownDark,
-                      width: 1.5,
-                    ),
+                    borderSide: BorderSide.none,
                   ),
                 ),
               ),

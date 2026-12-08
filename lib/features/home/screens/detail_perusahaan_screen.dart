@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/network/api_config.dart';
+import '../../../core/utils/company_location_utils.dart';
+import '../widgets/company_location_card.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../jobs/screens/detail_lowongan_screen.dart';
@@ -179,23 +181,12 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
 
   String get _name => _activeData['nama_perusahaan'] ?? 'Tanpa Nama Perusahaan';
   String? get _logoUrl => _activeData['logo_perusahaan'];
-  String get _address => _activeData['alamat_perusahaan'] ?? 'Lokasi tidak diset';
   String get _desc => _activeData['deskripsi'] ?? 'Tidak ada deskripsi tentang perusahaan ini.';
   String get _email => _activeData['email']?.toString() ?? '-';
   String get _tanggalBerdiri => _activeData['tanggal_berdiri']?.toString() ?? '-';
-  String? get _kecamatan => _activeData['kecamatan']?.toString();
   String? get _tagline => _activeData['tagline']?.toString();
 
-  String get _fullAddress {
-    String full = _address;
-    if (_kecamatan != null && _kecamatan!.isNotEmpty && !full.contains(_kecamatan!)) {
-      full += ', $_kecamatan';
-    }
-    if (!full.toLowerCase().contains('indramayu')) {
-      full += ', Indramayu';
-    }
-    return full;
-  }
+  String get _fullAddress => formatCompanyFullAddress(_activeData);
 
   // ─── Warna tema ────────────────────────────────────────────────────────────
   // Gradient utama: coklat hangat → coklat gelap (sesuai AppColors brand)
@@ -258,6 +249,12 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
             const SizedBox(height: 20),
             // Info card
             _buildCompanyInfoCard(),
+            const SizedBox(height: 20),
+            // Lokasi & Peta Perusahaan (terintegrasi dengan latitude/longitude backend)
+            CompanyLocationCard(
+              companyData: _activeData,
+              isLoading: _isLoading,
+            ),
             const SizedBox(height: 24),
             // Section lowongan
             _buildJobsSectionHeader(),

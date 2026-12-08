@@ -46,7 +46,6 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   @override
   void initState() {
     super.initState();
-    _inputController.addListener(_handleInputChanged);
     _tooltipTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) {
         setState(() => _showTooltip = false);
@@ -57,17 +56,10 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   @override
   void dispose() {
     _tooltipTimer?.cancel();
-    _inputController.removeListener(_handleInputChanged);
     _inputController.dispose();
     _scrollController.dispose();
     _inputFocus.dispose();
     super.dispose();
-  }
-
-  void _handleInputChanged() {
-    if (mounted && _isOpen) {
-      setState(() {});
-    }
   }
 
   void _toggleChat() {
@@ -83,7 +75,6 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _inputFocus.requestFocus();
       _scrollToBottom(jump: true);
     });
   }
@@ -170,15 +161,17 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
     final isKeyboardVisible = keyboardHeight > 0;
 
     final availableAboveKeyboard =
-        media.size.height - media.padding.top - keyboardHeight - 16;
+        media.size.height - media.padding.top - keyboardHeight - 20;
+    final maxKeyboardPanelHeight = math.max(180.0, availableAboveKeyboard);
     final panelHeight = isKeyboardVisible
-        ? (availableAboveKeyboard * 0.55).clamp(260.0, 420.0).toDouble()
+        ? math.min(
+            maxKeyboardPanelHeight,
+            math.max(240.0, availableAboveKeyboard * 0.85),
+          )
         : (media.size.height -
                   media.padding.top -
                   bottomNavigationSpace -
-                  56 -
-                  10 -
-                  12)
+                  78)
               .clamp(280.0, 520.0)
               .toDouble();
 
@@ -194,13 +187,18 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
               ),
             ),
           ),
-        if (_isOpen && isKeyboardVisible)
+        // Pertahankan posisi tree _buildWindow yang sama saat keyboard muncul/hilang
+        // agar TextField tidak ter-unmount dan keyboard tidak langsung tertutup.
+        if (_isOpen)
           Positioned(
+            key: const ValueKey<String>('chatbot_window_slot'),
             right: 12,
-            bottom: keyboardHeight + 8,
+            bottom: isKeyboardVisible
+                ? keyboardHeight + 8
+                : bottomNavigationSpace + 74,
             child: _buildWindow(width: width, height: panelHeight),
-          )
-        else if (_isOpen)
+          ),
+        if (!(_isOpen && isKeyboardVisible))
           Positioned(
             right: 12,
             bottom: bottomNavigationSpace,
@@ -208,21 +206,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                _buildWindow(width: width, height: panelHeight),
-                const SizedBox(height: 10),
-                _buildChatButton(),
-              ],
-            ),
-          )
-        else
-          Positioned(
-            right: 12,
-            bottom: bottomNavigationSpace,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (_showTooltip) ...[
+                if (!_isOpen && _showTooltip) ...[
                   _buildTooltip(),
                   const SizedBox(height: 8),
                 ],
@@ -281,7 +265,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Bantuan AI - CafeBot',
+            'CafeBot',
             style: TextStyle(
               color: Colors.white,
               fontSize: 12,
@@ -373,7 +357,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
                 ),
                 if (!keyboardVisible) ...const [
                   SizedBox(height: 2),
-                  Text('Online - biasanya balas dalam detik',
+                  Text('Online',
                       style: TextStyle(color: Colors.white70, fontSize: 11)),
                 ],
               ],
@@ -546,7 +530,6 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   }
 
   Widget _buildInputArea() {
-    final canSend = !_isLoading && _inputController.text.trim().isNotEmpty;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
 
     return SafeArea(
@@ -597,32 +580,38 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
               ),
             ),
             const SizedBox(width: 8),
-            SizedBox(
-              height: 42,
-              child: ElevatedButton(
-                onPressed: canSend ? _sendMessage : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _brown,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: _brown.withValues(alpha: 0.4),
-                  disabledForegroundColor: Colors.white70,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _inputController,
+              builder: (context, value, _) {
+                final canSend = !_isLoading && value.text.trim().isNotEmpty;
+                return SizedBox(
+                  height: 42,
+                  child: ElevatedButton(
+                    onPressed: canSend ? _sendMessage : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _brown,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _brown.withValues(alpha: 0.4),
+                      disabledForegroundColor: Colors.white70,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Kirim',
+                            style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600)),
                   ),
-                ),
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Kirim',
-                        style:
-                            TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
+                );
+              },
             ),
           ],
         ),

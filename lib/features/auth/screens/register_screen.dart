@@ -456,10 +456,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const CoffeeAuthBackdrop(),
-          SafeArea(
-            child: SingleChildScrollView(
+          SizedBox.expand(
+            child: SafeArea(
+              child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: Column(
@@ -751,6 +753,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
+          ),
           ),
         ],
       ),
