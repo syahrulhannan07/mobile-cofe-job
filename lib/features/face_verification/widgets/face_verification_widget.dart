@@ -15,6 +15,8 @@ class FaceVerificationWidget extends StatefulWidget {
   final int? idWawancara;
   final String? profilePhoto;
   final ValueChanged<FaceVerificationOutcome>? onVerified;
+  final ValueChanged<FaceVerificationOutcome>? onFailed;
+  final bool autoSubmit;
 
   const FaceVerificationWidget({
     super.key,
@@ -23,6 +25,8 @@ class FaceVerificationWidget extends StatefulWidget {
     this.idWawancara,
     this.profilePhoto,
     this.onVerified,
+    this.onFailed,
+    this.autoSubmit = false,
   });
 
   @override
@@ -333,11 +337,13 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
     }
 
     if (_isAttendance && widget.idWawancara == null) {
+      final failure = FaceVerificationOutcome.failure(
+        'Jadwal wawancara tidak valid. Muat ulang detail jadwal terlebih dahulu.',
+      );
       setState(() {
-        _result = FaceVerificationOutcome.failure(
-          'Jadwal wawancara tidak valid. Muat ulang detail jadwal terlebih dahulu.',
-        );
+        _result = failure;
       });
+      widget.onFailed?.call(failure);
       return;
     }
 
@@ -354,12 +360,14 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
 
       if (bytes.length > 5 * 1024 * 1024) {
         if (!mounted) return;
+        final failure = FaceVerificationOutcome.failure(
+          'Ukuran foto terlalu besar. Silakan coba ambil foto ulang.',
+        );
         setState(() {
           _verifying = false;
-          _result = FaceVerificationOutcome.failure(
-            'Ukuran foto terlalu besar. Silakan coba ambil foto ulang.',
-          );
+          _result = failure;
         });
+        widget.onFailed?.call(failure);
         return;
       }
 
@@ -384,15 +392,19 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
 
       if (outcome.success) {
         widget.onVerified?.call(outcome);
+      } else {
+        widget.onFailed?.call(outcome);
       }
     } catch (_) {
       if (!mounted) return;
+      final failure = FaceVerificationOutcome.failure(
+        'Gagal mengambil gambar dari kamera. Tutup aplikasi lain yang menggunakan kamera, lalu coba lagi.',
+      );
       setState(() {
         _verifying = false;
-        _result = FaceVerificationOutcome.failure(
-          'Gagal mengambil gambar dari kamera. Tutup aplikasi lain yang menggunakan kamera, lalu coba lagi.',
-        );
+        _result = failure;
       });
+      widget.onFailed?.call(failure);
     }
   }
 
@@ -974,7 +986,9 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
                   Text(
                     _isAttendance
                         ? 'Presensi wawancara berhasil. Kehadiran Anda telah tercatat.'
-                        : 'Wajah Anda terverifikasi. Silakan klik tombol Kirim Lamaran untuk menyelesaikan proses.',
+                        : widget.autoSubmit
+                            ? 'Wajah Anda sesuai dengan foto profil. Lamaran sedang dikirim otomatis.'
+                            : 'Wajah Anda terverifikasi. Silakan klik tombol Kirim Lamaran untuk menyelesaikan proses.',
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF166534),
@@ -1046,6 +1060,17 @@ class _FaceVerificationWidgetState extends State<FaceVerificationWidget> {
               height: 1.5,
             ),
           ),
+          if (!_isAttendance) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Lamaran belum dapat dikirim. Silakan pindai wajah kembali lalu klik Verifikasi Ulang.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF7A5C2E),
+                height: 1.5,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _resetVerification,

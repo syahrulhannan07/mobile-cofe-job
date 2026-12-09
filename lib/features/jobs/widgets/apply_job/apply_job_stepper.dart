@@ -24,8 +24,6 @@ class ApplyJobStepper extends StatelessWidget {
           _stepIndicator(3, 'Profil'),
           _stepLine(3),
           _stepIndicator(4, 'Review'),
-          _stepLine(4),
-          _stepIndicator(5, 'Wajah'),
         ],
       ),
     );

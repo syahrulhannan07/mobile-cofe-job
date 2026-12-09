@@ -31,6 +31,7 @@ class ApplyJobController extends ChangeNotifier {
   bool isLoading = false;
   bool isEditingMaster = false;
   bool faceVerified = false;
+  bool verifikasiAktif = false;
   bool lamaranTerkirim = false;
 
   String? idLamaran;
@@ -481,6 +482,19 @@ class ApplyJobController extends ChangeNotifier {
     _notify();
   }
 
+  // Verifikasi identitas dipicu dari tombol Kirim Lamaran di tahap Review.
+  void startVerification() {
+    verifikasiAktif = true;
+    faceVerified = false;
+    _notify();
+  }
+
+  void cancelVerification() {
+    verifikasiAktif = false;
+    faceVerified = false;
+    _notify();
+  }
+
   void handleFaceResult({
     required bool success,
     required String message,
@@ -490,13 +504,15 @@ class ApplyJobController extends ChangeNotifier {
       _showSuccess(
         message.isEmpty ? 'Verifikasi wajah berhasil.' : message,
       );
-    } else {
-      _showError(
-        message.isEmpty
-            ? 'Verifikasi wajah belum berhasil. Silakan coba lagi.'
-            : message,
-      );
+      _notify();
+      submitApplication();
+      return;
     }
+    _showError(
+      message.isEmpty
+          ? 'Verifikasi gagal. Wajah belum cocok dengan foto profil, silakan pindai kembali.'
+          : message,
+    );
     _notify();
   }
 
@@ -840,29 +856,38 @@ class ApplyJobController extends ChangeNotifier {
 
   void nextStep() {
     if (!validateNextStep()) return;
-    if (currentStep >= 5) return;
+    if (currentStep >= 4) return;
 
     currentStep++;
     _notify();
   }
 
   void previousStep() {
+    if (verifikasiAktif) {
+      cancelVerification();
+      return;
+    }
     if (currentStep <= 1) return;
 
-    if (currentStep == 5) {
-      faceVerified = false;
-    }
     currentStep--;
     _notify();
   }
 
   void goToStep(int step) {
-    if (step < 1 || step > 5) return;
+    if (step < 1 || step > 4) return;
+    if (verifikasiAktif) cancelVerification();
     currentStep = step;
     _notify();
   }
 
   Future<void> submitApplication() async {
+    if (verifikasiAktif && !faceVerified) {
+      _showError(
+        'Verifikasi identitas belum berhasil. Lamaran belum dapat dikirim.',
+      );
+      return;
+    }
+
     isLoading = true;
     _notify();
 

@@ -34,9 +34,16 @@ class ApplyFaceVerificationStep extends StatelessWidget {
       idLamaran: idLamaran,
       profilePhoto:
           controller.profileImagePath ?? controller.networkProfileImageUrl,
+      autoSubmit: true,
       onVerified: (outcome) {
         controller.handleFaceResult(
-          success: outcome.success,
+          success: true,
+          message: outcome.message,
+        );
+      },
+      onFailed: (outcome) {
+        controller.handleFaceResult(
+          success: false,
           message: outcome.message,
         );
       },

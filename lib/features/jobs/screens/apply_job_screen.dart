@@ -86,6 +86,10 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
   }
 
   void _handleBack() {
+    if (_controller.verifikasiAktif) {
+      _controller.cancelVerification();
+      return;
+    }
     if (_controller.currentStep > 1) {
       _controller.previousStep();
       return;
@@ -106,10 +110,14 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
         }
 
         return PopScope(
-          canPop:
-              _controller.currentStep <= 1 && !_controller.isLoading,
+          canPop: !_controller.verifikasiAktif &&
+              _controller.currentStep <= 1 &&
+              !_controller.isLoading,
           onPopInvokedWithResult: (didPop, result) {
-            if (!didPop && _controller.currentStep > 1) {
+            if (didPop) return;
+            if (_controller.verifikasiAktif) {
+              _controller.cancelVerification();
+            } else if (_controller.currentStep > 1) {
               _controller.previousStep();
             }
           },
@@ -125,19 +133,20 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
                       onBack: _handleBack,
                     ),
                   ),
-                  ApplyJobStepper(
-                    currentStep: _controller.currentStep,
-                  ),
+                  if (!_controller.verifikasiAktif)
+                    ApplyJobStepper(
+                      currentStep: _controller.currentStep,
+                    ),
                   Expanded(
                     child: _buildStepContent(),
                   ),
                   ApplyJobBottomBar(
                     currentStep: _controller.currentStep,
-                    faceVerified: _controller.faceVerified,
+                    verificationActive: _controller.verifikasiAktif,
                     isLoading: _controller.isLoading,
                     onBack: _handleBack,
                     onNext: _controller.nextStep,
-                    onSubmit: _handleSubmit,
+                    onStartVerification: _handleSubmit,
                   ),
                 ],
               ),
@@ -166,6 +175,10 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
   }
 
   Widget _stepFor(int step) {
+    if (_controller.verifikasiAktif) {
+      return ApplyFaceVerificationStep(controller: _controller);
+    }
+
     switch (step) {
       case 1:
         return ApplyDocumentsStep(controller: _controller);
@@ -174,15 +187,13 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
       case 3:
         return ApplyProfileStep(controller: _controller);
       case 4:
-        return ApplyReviewStep(controller: _controller);
-      case 5:
       default:
-        return ApplyFaceVerificationStep(controller: _controller);
+        return ApplyReviewStep(controller: _controller);
     }
   }
 
-  Future<void> _handleSubmit() async {
-    await _controller.submitApplication();
+  void _handleSubmit() {
+    _controller.startVerification();
   }
 
   String _headerTitle(String title) {
