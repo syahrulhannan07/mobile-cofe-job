@@ -132,106 +132,154 @@ class ApplyJobController extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchProfileData() async {
+  Future<void> fetchProfileData({
+    bool refreshMaster = true,
+    bool refreshEducation = true,
+    bool refreshSkill = true,
+    bool refreshExperience = true,
+    bool preserveUnsaved = true,
+  }) async {
     if (_disposed) return;
 
     try {
       final profile = await JobApplicationService.fetchProfile();
       if (_disposed) return;
 
-      namaController.text = profile['nama_lengkap']?.toString() ?? '';
-      emailController.text = profile['email']?.toString() ?? '';
-      ttlController.text = profile['tanggal_lahir']?.toString() ?? '';
+      if (refreshMaster) {
+        namaController.text = profile['nama_lengkap']?.toString() ?? '';
+        emailController.text = profile['email']?.toString() ?? '';
+        ttlController.text = profile['tanggal_lahir']?.toString() ?? '';
 
-      final gender = profile['jenis_kelamin']
-              ?.toString()
-              .trim()
-              .toLowerCase() ??
-          '';
-      if (gender == 'l' ||
-          gender == 'laki-laki' ||
-          gender == 'laki_laki') {
-        jenisKelamin = 'Laki-laki';
-      } else if (gender == 'p' || gender == 'perempuan') {
-        jenisKelamin = 'Perempuan';
+        final gender = profile['jenis_kelamin']
+                ?.toString()
+                .trim()
+                .toLowerCase() ??
+            '';
+        if (gender == 'l' ||
+            gender == 'laki-laki' ||
+            gender == 'laki_laki') {
+          jenisKelamin = 'Laki-laki';
+        } else if (gender == 'p' || gender == 'perempuan') {
+          jenisKelamin = 'Perempuan';
+        }
+
+        noTelpController.text =
+            profile['nomor_telepon']?.toString() ?? '';
+        alamatController.text = profile['alamat']?.toString() ?? '';
+        tentangSayaController.text =
+            profile['tentang_saya']?.toString() ?? '';
+
+        final rawPhotoUrl = profile['foto_profil']?.toString() ?? '';
+        networkProfileImageUrl = rawPhotoUrl.trim().isEmpty
+            ? null
+            : buildStorageUrl(rawPhotoUrl);
       }
 
-      noTelpController.text =
-          profile['nomor_telepon']?.toString() ?? '';
-      alamatController.text = profile['alamat']?.toString() ?? '';
-      tentangSayaController.text =
-          profile['tentang_saya']?.toString() ?? '';
+      if (refreshEducation) {
+        final unsaved = preserveUnsaved
+            ? pendidikanForms
+                .where((f) => (f['id']?.toString().isEmpty ?? true))
+                .toList()
+            : <Map<String, dynamic>>[];
+        for (final form in pendidikanForms) {
+          if (!unsaved.contains(form)) _disposeEducationForm(form);
+        }
+        pendidikanForms
+          ..clear()
+          ..addAll(unsaved);
 
-      final rawPhotoUrl = profile['foto_profil']?.toString() ?? '';
-      networkProfileImageUrl = rawPhotoUrl.trim().isEmpty
-          ? null
-          : buildStorageUrl(rawPhotoUrl);
-
-      _clearDynamicControllers();
-      pendidikanForms.clear();
-      skillForms.clear();
-      pengalamanForms.clear();
-
-      final education = profile['pendidikan'];
-      if (education is List) {
-        for (final item in education) {
-          if (item is! Map) continue;
-          pendidikanForms.add(
-            _educationForm(
-              id: (item['id'] ??
-                      item['id_pendidikan'] ??
-                      item['id_riwayat_pendidikan'])
-                  ?.toString(),
-              institusi: item['institusi']?.toString() ??
-                  item['nama_instansi']?.toString() ??
-                  '',
-              jurusan: item['jurusan']?.toString() ?? '',
-              tingkat: item['tingkat']?.toString() ?? '',
-              tahunMulai: _dateOnly(item['tahun_mulai']),
-              tahunSelesai: _dateOnly(item['tahun_selesai']),
-              isEditing: false,
-            ),
-          );
+        final education = profile['pendidikan'];
+        if (education is List) {
+          for (final item in education) {
+            if (item is! Map) continue;
+            pendidikanForms.insert(
+              pendidikanForms.length - unsaved.length,
+              _educationForm(
+                id: (item['id'] ??
+                        item['id_pendidikan'] ??
+                        item['id_riwayat_pendidikan'])
+                    ?.toString(),
+                institusi: item['institusi']?.toString() ??
+                    item['nama_instansi']?.toString() ??
+                    '',
+                jurusan: item['jurusan']?.toString() ?? '',
+                tingkat: item['tingkat']?.toString() ?? '',
+                tahunMulai: _dateOnly(item['tahun_mulai']),
+                tahunSelesai: _dateOnly(item['tahun_selesai']),
+                isEditing: false,
+              ),
+            );
+          }
         }
       }
 
-      final skills = profile['skills'] ?? profile['skill'];
-      if (skills is List) {
-        for (final item in skills) {
-          if (item is! Map) continue;
-          skillForms.add(
-            _skillForm(
-              id: (item['id'] ??
-                      item['id_skill'] ??
-                      item['id_keahlian'])
-                  ?.toString(),
-              namaSkill:
-                  (item['nama_skill'] ?? item['skill'] ?? '').toString(),
-              isEditing: false,
-            ),
-          );
+      if (refreshSkill) {
+        final unsaved = preserveUnsaved
+            ? skillForms
+                .where((f) => (f['id']?.toString().isEmpty ?? true))
+                .toList()
+            : <Map<String, dynamic>>[];
+        for (final form in skillForms) {
+          if (!unsaved.contains(form)) _disposeSkillForm(form);
+        }
+        skillForms
+          ..clear()
+          ..addAll(unsaved);
+
+        final skills = profile['skills'] ?? profile['skill'];
+        if (skills is List) {
+          for (final item in skills) {
+            if (item is! Map) continue;
+            skillForms.insert(
+              skillForms.length - unsaved.length,
+              _skillForm(
+                id: (item['id'] ??
+                        item['id_skill'] ??
+                        item['id_keahlian'])
+                    ?.toString(),
+                namaSkill:
+                    (item['nama_skill'] ?? item['skill'] ?? '').toString(),
+                isEditing: false,
+              ),
+            );
+          }
         }
       }
 
-      final experiences = profile['pengalaman_kerja'];
-      if (experiences is List) {
-        for (final item in experiences) {
-          if (item is! Map) continue;
-          pengalamanForms.add(
-            _experienceForm(
-              id: (item['id'] ??
-                      item['id_pengalaman'] ??
-                      item['id_pengalaman_kerja'])
-                  ?.toString(),
-              namaPerusahaan:
-                  item['nama_perusahaan']?.toString() ?? '',
-              posisi: item['posisi']?.toString() ?? '',
-              tanggalMulai: _dateOnly(item['tanggal_mulai']),
-              tanggalSelesai: _dateOnly(item['tanggal_selesai']),
-              deskripsi: item['deskripsi']?.toString() ?? '',
-              isEditing: false,
-            ),
-          );
+      if (refreshExperience) {
+        final unsaved = preserveUnsaved
+            ? pengalamanForms
+                .where((f) => (f['id']?.toString().isEmpty ?? true))
+                .toList()
+            : <Map<String, dynamic>>[];
+        for (final form in pengalamanForms) {
+          if (!unsaved.contains(form)) _disposeExperienceForm(form);
+        }
+        pengalamanForms
+          ..clear()
+          ..addAll(unsaved);
+
+        final experiences = profile['pengalaman_kerja'];
+        if (experiences is List) {
+          for (final item in experiences) {
+            if (item is! Map) continue;
+            pengalamanForms.insert(
+              pengalamanForms.length - unsaved.length,
+              _experienceForm(
+                id: (item['id'] ??
+                        item['id_pengalaman'] ??
+                        item['id_pengalaman_kerja'])
+                    ?.toString(),
+                namaPerusahaan:
+                    item['nama_perusahaan']?.toString() ?? '',
+                posisi: item['posisi']?.toString() ?? '',
+                tanggalMulai: _dateOnly(item['tanggal_mulai']),
+                tanggalSelesai: _dateOnly(item['tanggal_selesai']),
+                deskripsi: item['deskripsi']?.toString() ?? '',
+                isEditing: false,
+              ),
+            );
+          }
         }
       }
 

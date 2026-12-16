@@ -2,15 +2,22 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/utils/app_haptic.dart';
+import '../../../core/widgets/app_page_route.dart';
+import '../../../core/widgets/pressable_scale.dart';
+import '../../../core/widgets/shimmer_box.dart';
 import 'tutorial_screen.dart';
 import 'perusahaan_screen.dart';
 import 'tips_karier_screen.dart';
 import 'profile_screen.dart';
 import 'notification_screen.dart';
 import '../../jobs/screens/detail_lowongan_screen.dart';
+import '../../jobs/screens/lowongan_screen.dart';
 import 'detail_perusahaan_screen.dart';
 import '../../../core/network/api_config.dart';
 import '../../auth/services/auth_service.dart';
@@ -249,10 +256,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
                               size: 26,
                             ),
                             onPressed: () async {
+                              AppHaptic.fire(AppHapticType.light);
                               await Navigator.push(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (context) => NotificationScreen(
+                                appPageRoute(
+                                  NotificationScreen(
                                     onUnreadChanged: (count) {
                                       if (mounted) {
                                         setState(() => _unreadCount = count);
@@ -295,12 +303,11 @@ class _BerandaScreenState extends State<BerandaScreen> {
                         ],
                       ),
                       const SizedBox(width: 4),
-                      GestureDetector(
+                      PressableScale(
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => const ProfileScreen(),
-                          ),
+                          appPageRoute(const ProfileScreen()),
                         ),
                         child: const CircleAvatar(
                           radius: 18,
@@ -347,6 +354,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                           ),
                           TextButton(
                             onPressed: () {
+                              AppHaptic.fire(AppHapticType.medium);
                               setState(() {
                                 _berandaData = fetchBerandaData();
                               });
@@ -425,14 +433,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     ),
                     const SizedBox(height: 14),
                     lowonganList.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 10,
-                            ),
-                            child: Text(
-                              "Belum ada lowongan terbaru.",
-                              style: TextStyle(color: Colors.grey),
+                        ? _buildEmptyState(
+                            icon: Icons.work_off_outlined,
+                            message: "Belum ada lowongan terbaru.",
+                            actionLabel: "Jelajahi Lowongan",
+                            onAction: () => Navigator.push(
+                              context,
+                              appPageRoute(const LowonganScreen()),
                             ),
                           )
                         : SizedBox(
@@ -455,6 +462,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
                                 return _buildHorizontalJobCard(
                                   logoUrl: formattedLogo,
+                                  heroTag:
+                                      'job-logo-${item['id'] ?? index}',
                                   jobTitle:
                                       item['posisi'] ??
                                       'Posisi tidak ditentukan',
@@ -468,11 +477,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                                   onTap: () {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            DetailLowonganScreen(
-                                              lowongan: item,
-                                            ),
+                                      appPageRoute(
+                                        DetailLowonganScreen(lowongan: item),
                                       ),
                                     );
                                   },
@@ -497,11 +503,13 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     ),
                     const SizedBox(height: 15),
                     perusahaanList.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 20),
-                            child: Text(
-                              "Belum ada perusahaan terdaftar.",
-                              style: TextStyle(color: Colors.grey),
+                        ? _buildEmptyState(
+                            icon: Icons.storefront_outlined,
+                            message: "Belum ada perusahaan terdaftar.",
+                            actionLabel: "Lihat Perusahaan",
+                            onAction: () => Navigator.push(
+                              context,
+                              appPageRoute(const PerusahaanScreen()),
                             ),
                           )
                         : Padding(
@@ -514,6 +522,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
                                 return _buildVerticalCompanyCard(
                                   logoUrl: formattedLogo,
+                                  heroTag:
+                                      'company-logo-${company['id_perusahaan'] ?? company}',
                                   name:
                                       company['nama_perusahaan'] ??
                                       'Tanpa Nama',
@@ -526,11 +536,10 @@ class _BerandaScreenState extends State<BerandaScreen> {
                                   onTap: () {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            DetailPerusahaanScreen(
-                                              companyData: company,
-                                            ),
+                                      appPageRoute(
+                                        DetailPerusahaanScreen(
+                                          companyData: company,
+                                        ),
                                       ),
                                     );
                                   },
@@ -551,43 +560,126 @@ class _BerandaScreenState extends State<BerandaScreen> {
     );
   }
 
-  Widget _buildBanner() {
-    return SizedBox(
-      height: 170,
-      child: PageView.builder(
-        controller: _pageController,
-        onPageChanged: (index) {
-          setState(() {
-            _currentPage = index;
-          });
-        },
-        itemCount: _bannerImages.length,
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Image.asset(
-                _bannerImages[index],
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.brownDark,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Center(
-                    child: Text(
-                      "Cofe Job Promo ${index + 1}",
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ),
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String message,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            size: 40,
+            color: AppColors.brownLight.withValues(alpha: 0.85),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
+          ),
+          const SizedBox(height: 10),
+          PressableScale(
+            borderRadius: BorderRadius.circular(20),
+            haptic: AppHapticType.selection,
+            onTap: onAction,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.brownLight.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                actionLabel,
+                style: const TextStyle(
+                  color: AppColors.brownDark,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
                 ),
               ),
             ),
-          );
-        },
+          ),
+        ],
       ),
+    )
+        .animate()
+        .fadeIn(duration: const Duration(milliseconds: 320))
+        .slideY(begin: 0.08, end: 0);
+  }
+
+  Widget _buildBanner() {
+    return Column(
+      children: [
+        SizedBox(
+          height: 170,
+          child: PageView.builder(
+            controller: _pageController,
+            onPageChanged: (index) {
+              setState(() {
+                _currentPage = index;
+              });
+            },
+            itemCount: _bannerImages.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    _bannerImages[index],
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                      if (wasSynchronouslyLoaded) return child;
+                      return frame == null
+                          ? const ShimmerBox(height: 170)
+                          : child.animate().fadeIn(
+                              duration: const Duration(milliseconds: 280),
+                            );
+                    },
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.brownDark,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Center(
+                        child: Text(
+                          "Cofe Job Promo ${index + 1}",
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        SmoothPageIndicator(
+          controller: _pageController,
+          count: _bannerImages.length,
+          onDotClicked: (index) {
+            AppHaptic.fire(AppHapticType.selection);
+            _pageController.animateToPage(
+              index,
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+            );
+          },
+          effect: ExpandingDotsEffect(
+            activeDotColor: AppColors.brownDark,
+            dotColor: AppColors.brownLight.withValues(alpha: 0.45),
+            dotHeight: 7,
+            dotWidth: 7,
+            expansionFactor: 3.2,
+            spacing: 5,
+          ),
+        ),
+      ],
     );
   }
 
@@ -597,11 +689,9 @@ class _BerandaScreenState extends State<BerandaScreen> {
     String label,
     Widget targetScreen,
   ) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => targetScreen),
-      ),
+    return PressableScale(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => Navigator.push(context, appPageRoute(targetScreen)),
       child: Column(
         children: [
           Container(
@@ -625,13 +715,15 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   Widget _buildHorizontalJobCard({
     required String? logoUrl,
+    required String heroTag,
     required String jobTitle,
     required String companyName,
     required String location,
     required String salary,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return PressableScale(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Container(
         width: 280,
@@ -655,29 +747,26 @@ class _BerandaScreenState extends State<BerandaScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    color: AppColors.brownLight.withValues(alpha: 0.25),
-                    child: logoUrl != null && logoUrl.isNotEmpty
-                        ? Image.network(
-                            logoUrl,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return const Center(
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.brownDark,
-                                  ),
-                                ),
-                              );
-                            },
+                Hero(
+                  tag: heroTag,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      color: AppColors.brownLight.withValues(alpha: 0.25),
+                      child: logoUrl != null && logoUrl.isNotEmpty
+                          ? Image.network(
+                              logoUrl,
+                              fit: BoxFit.cover,
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return const ShimmerBox(
+                                  width: 46,
+                                  height: 46,
+                                );
+                              },
                             errorBuilder: (context, error, stackTrace) =>
                                 const Icon(
                                   Icons.coffee,
@@ -690,7 +779,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
                             color: AppColors.brownDark,
                             size: 22,
                           ),
-                  ),
+                   ),
+                 ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -794,12 +884,14 @@ class _BerandaScreenState extends State<BerandaScreen> {
 
   Widget _buildVerticalCompanyCard({
     required String? logoUrl,
+    required String heroTag,
     required String name,
     required String address,
     required String desc,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return PressableScale(
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
@@ -818,41 +910,35 @@ class _BerandaScreenState extends State<BerandaScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: Container(
-                width: 60,
-                height: 60,
-                color: AppColors.brownLight.withValues(alpha: 0.3),
-                child: logoUrl != null && logoUrl.isNotEmpty
-                    ? Image.network(
-                        logoUrl,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return const Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+            Hero(
+              tag: heroTag,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  color: AppColors.brownLight.withValues(alpha: 0.3),
+                  child: logoUrl != null && logoUrl.isNotEmpty
+                      ? Image.network(
+                          logoUrl,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return const ShimmerBox(width: 60, height: 60);
+                          },
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
+                                Icons.storefront,
                                 color: AppColors.brownDark,
-                                  ),
-                                ),
-                              );
-                            },
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(
-                              Icons.storefront,
-                              color: AppColors.brownDark,
-                              size: 30,
-                            ),
-                      )
-                    : const Icon(
-                        Icons.storefront,
-                        color: AppColors.brownDark,
-                        size: 30,
-                      ),
+                                size: 30,
+                              ),
+                        )
+                      : const Icon(
+                          Icons.storefront,
+                          color: AppColors.brownDark,
+                          size: 30,
+                        ),
+                ),
               ),
             ),
             const SizedBox(width: 15),

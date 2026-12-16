@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
@@ -42,6 +44,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   bool _isLoading = false;
   bool _showTooltip = true;
   String? _error;
+  double _dragOffsetY = 0;
 
   @override
   void initState() {
@@ -67,10 +70,11 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
       _closeChat();
       return;
     }
-
+    HapticFeedback.lightImpact();
     setState(() {
       _isOpen = true;
       _showTooltip = false;
+      _dragOffsetY = 0;
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -80,8 +84,28 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
   }
 
   void _closeChat() {
+    HapticFeedback.selectionClick();
     _inputFocus.unfocus();
-    setState(() => _isOpen = false);
+    setState(() {
+      _isOpen = false;
+      _dragOffsetY = 0;
+    });
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      _dragOffsetY = (_dragOffsetY + details.delta.dy).clamp(0.0, 320.0);
+    });
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (_dragOffsetY > 120 || velocity > 700) {
+      HapticFeedback.lightImpact();
+      _closeChat();
+      return;
+    }
+    setState(() => _dragOffsetY = 0);
   }
 
   void _scrollToBottom({bool jump = false}) {
@@ -107,12 +131,14 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
     final text = _inputController.text.trim();
 
     if (text.isEmpty) {
+      HapticFeedback.selectionClick();
       setState(() => _error = 'Pertanyaan tidak boleh kosong');
       _scrollToBottom();
       return;
     }
 
     if (_isLoading) return;
+    HapticFeedback.lightImpact();
 
     final userMessage = ChatMessage(role: 'user', content: text);
     final history = [..._messages, userMessage];
@@ -128,6 +154,7 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
     try {
       final reply = await ChatbotService.sendMessage(history);
       if (!mounted) return;
+      HapticFeedback.selectionClick();
 
       setState(() {
         _messages.add(reply);
@@ -193,10 +220,14 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
           Positioned(
             key: const ValueKey<String>('chatbot_window_slot'),
             right: 12,
-            bottom: isKeyboardVisible
-                ? keyboardHeight + 8
-                : bottomNavigationSpace + 74,
-            child: _buildWindow(width: width, height: panelHeight),
+            bottom: (isKeyboardVisible
+                    ? keyboardHeight + 8
+                    : bottomNavigationSpace + 74) -
+                _dragOffsetY,
+            child: Opacity(
+              opacity: (1 - (_dragOffsetY / 260)).clamp(0.35, 1.0),
+              child: _buildWindow(width: width, height: panelHeight),
+            ),
           ),
         if (!(_isOpen && isKeyboardVisible))
           Positioned(
@@ -332,14 +363,35 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
 
   Widget _buildHeader() {
     final keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
-    return Container(
-      padding: EdgeInsets.fromLTRB(14, keyboardVisible ? 8 : 12, 10, keyboardVisible ? 8 : 12),
-      decoration: const BoxDecoration(
-        color: _brown,
-        border: Border(bottom: BorderSide(color: Color(0x4DC69C6D))),
-      ),
-      child: Row(
-        children: [
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: _handleDragUpdate,
+      onVerticalDragEnd: _handleDragEnd,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          14,
+          keyboardVisible ? 8 : 12,
+          10,
+          keyboardVisible ? 8 : 12,
+        ),
+        decoration: const BoxDecoration(
+          color: _brown,
+          border: Border(bottom: BorderSide(color: Color(0x4DC69C6D))),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Row(
+              children: [
           Container(
             width: 34,
             height: 34,
@@ -380,7 +432,10 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
               ),
             ),
           ),
+            ],
+          ),
         ],
+      ),
       ),
     );
   }
@@ -451,7 +506,10 @@ class _FloatingChatbotState extends State<FloatingChatbot> {
           ),
         ),
       ),
-    );
+    )
+        .animate()
+        .fadeIn(duration: const Duration(milliseconds: 180))
+        .slideX(begin: isUser ? 0.06 : -0.06, end: 0);
   }
 
   List<InlineSpan> _formatMessage(String text) {

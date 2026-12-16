@@ -47,6 +47,11 @@ dependencies:
   google_mlkit_face_detection: 0.13.2
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  flutter_animate: ^4.5.2
+  shimmer: ^3.0.0
+  smooth_page_indicator: ^3.0.0
+  flutter_slidable: ^4.0.3
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:
@@ -82,9 +87,9 @@ flutter:
 
 flutter_native_splash:
   color: "#FBF7F2" # Krem terang, sama dengan latar splash animasi
-  image: assets/logo_cofe_job.png
+  image: assets/icon_app.png
   android_12:
-    image: assets/logo_cofe_job.png
+    image: assets/icon_app.png
     color: "#FBF7F2"
   web: true
 

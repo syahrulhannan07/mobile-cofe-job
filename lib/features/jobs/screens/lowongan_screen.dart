@@ -1,10 +1,18 @@
 // lib/features/jobs/screens/lowongan_screen.dart
 import 'dart:convert';
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/constants/colors.dart';
 import 'detail_lowongan_screen.dart';
 import '../../../core/network/api_config.dart';
+import '../../../core/services/bookmark_service.dart';
+import '../../../core/utils/app_haptic.dart';
+import '../../../core/widgets/app_page_route.dart';
+import '../../../core/widgets/pressable_scale.dart';
+import '../../../core/widgets/shimmer_box.dart';
 import '../../auth/widgets/loading_kopi.dart';
 
 class LowonganScreen extends StatefulWidget {
@@ -25,10 +33,16 @@ class _LowonganScreenState extends State<LowonganScreen> {
 
   final LayerLink _lokasiLink = LayerLink();
   final TextEditingController _searchController = TextEditingController();
+  late final ConfettiController _confettiController;
+  int _savedCount = 0;
 
   @override
   void initState() {
     super.initState();
+    _savedCount = BookmarkService.count;
+    _confettiController = ConfettiController(
+      duration: const Duration(milliseconds: 900),
+    );
     _fetchLowonganData();
   }
 
@@ -36,8 +50,28 @@ class _LowonganScreenState extends State<LowonganScreen> {
   void dispose() {
     _lokasiOverlay?.remove();
     _lokasiOverlay = null;
+    _confettiController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleBookmark(dynamic item) async {
+    final id = (item['id'] ?? '').toString();
+    if (id.isEmpty) return;
+    final saved = await BookmarkService.toggle(id);
+    if (!mounted) return;
+    AppHaptic.fire(saved ? AppHapticType.success : AppHapticType.light);
+    setState(() => _savedCount = BookmarkService.count);
+    if (saved) _confettiController.play();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved ? 'Lowongan disimpan' : 'Lowongan dihapus dari simpanan',
+        ),
+        duration: const Duration(milliseconds: 1400),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   // ==================== FUNGSI FETCH ALL DATA LOWONGAN ====================
@@ -153,10 +187,12 @@ class _LowonganScreenState extends State<LowonganScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
 
             // 1. Header Halaman
             Container(
@@ -173,7 +209,8 @@ class _LowonganScreenState extends State<LowonganScreen> {
                   if (Navigator.canPop(context))
                     Positioned(
                       left: 0,
-                      child: GestureDetector(
+                      child: PressableScale(
+                        borderRadius: BorderRadius.circular(16),
                         onTap: () => Navigator.pop(context),
                         child: const CircleAvatar(
                           backgroundColor: Colors.white,
@@ -198,6 +235,72 @@ class _LowonganScreenState extends State<LowonganScreen> {
                       ),
                     ),
                   ),
+                  if (_savedCount > 0)
+                    Positioned(
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.bookmark_rounded,
+                              size: 14,
+                              color: AppColors.brownDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$_savedCount',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brownDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ).animate().fadeIn().scale(begin: const Offset(0.9, 0.9)),
+                    ),
+                  if (_savedCount > 0)
+                    Positioned(
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.bookmark_rounded,
+                              size: 14,
+                              color: AppColors.brownDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$_savedCount',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brownDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ).animate().fadeIn().scale(begin: const Offset(0.9, 0.9)),
+                    ),
                 ],
               ),
             ),
@@ -208,10 +311,31 @@ class _LowonganScreenState extends State<LowonganScreen> {
               child: _buildSearchAndFilter(
                   !_isLoading && _errorMessage.isEmpty),
             ),
-            const SizedBox(height: 16),
-            Expanded(child: _buildMainContent()),
-          ],
-        ),
+                const SizedBox(height: 16),
+                Expanded(child: _buildMainContent()),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ConfettiWidget(
+                confettiController: _confettiController,
+                blastDirectionality: BlastDirectionality.explosive,
+                numberOfParticles: 20,
+                emissionFrequency: 0.05,
+                gravity: 0.25,
+                maxBlastForce: 18,
+                minBlastForce: 6,
+                colors: const [
+                  Color(0xFFC49A6C),
+                  Color(0xFFF6DFC2),
+                  Color(0xFF7B5E43),
+                  Color(0xFFFFFFFF),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -254,6 +378,7 @@ class _LowonganScreenState extends State<LowonganScreen> {
                           icon: const Icon(Icons.clear,
                               size: 18, color: Colors.grey),
                           onPressed: () {
+                            AppHaptic.fire(AppHapticType.selection);
                             _searchController.clear();
                             _filterSearch('');
                           },
@@ -279,6 +404,7 @@ class _LowonganScreenState extends State<LowonganScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(30),
         onTap: () {
+          AppHaptic.fire(AppHapticType.selection);
           FocusScope.of(context).unfocus();
           _toggleLokasiMenu(240);
         },
@@ -403,6 +529,7 @@ class _LowonganScreenState extends State<LowonganScreen> {
 
                       return InkWell(
                         onTap: () {
+                          AppHaptic.fire(AppHapticType.selection);
                           _selectLokasi(value);
                           _closeLokasiMenu();
                         },
@@ -437,8 +564,30 @@ class _LowonganScreenState extends State<LowonganScreen> {
 
   Widget _buildMainContent() {
     if (_isLoading) {
-      return const LoadingKopi(
-        pesan: 'Menyeduh Lowongan...',
+      return Column(
+        children: [
+          const SizedBox(
+            height: 220,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: LoadingKopi(
+                pesan: 'Menyeduh Lowongan...',
+                fullScreen: false,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 3,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _buildShimmerJobCard(),
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -451,7 +600,10 @@ class _LowonganScreenState extends State<LowonganScreen> {
             const SizedBox(height: 10),
             Text(_errorMessage, style: TextStyle(color: Colors.grey[600])),
             TextButton(
-              onPressed: _fetchLowonganData,
+              onPressed: () {
+                AppHaptic.fire(AppHapticType.medium);
+                _fetchLowonganData();
+              },
               child: const Text(
                 "Coba Lagi",
                 style: TextStyle(
@@ -469,13 +621,49 @@ class _LowonganScreenState extends State<LowonganScreen> {
       return RefreshIndicator(
         onRefresh: _fetchLowonganData,
         child: ListView(
-          children: const [
-            SizedBox(height: 100),
+          children: [
+            const SizedBox(height: 100),
             Center(
-              child: Text(
-                "Tidak ada lowongan aktif ditemukan.",
-                style: TextStyle(color: Colors.grey),
-              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.search_off_rounded,
+                    size: 46,
+                    color: AppColors.brownLight.withValues(alpha: 0.9),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Tidak ada lowongan aktif ditemukan.",
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                  const SizedBox(height: 14),
+                  PressableScale(
+                    borderRadius: BorderRadius.circular(20),
+                    haptic: AppHapticType.selection,
+                    onTap: () {
+                      _searchController.clear();
+                      _selectLokasi(null);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.brownLight.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Hapus Filter',
+                        style: TextStyle(
+                          color: AppColors.brownDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ).animate().fadeIn(duration: const Duration(milliseconds: 320)).slideY(begin: 0.08, end: 0),
             ),
           ],
         ),
@@ -483,7 +671,10 @@ class _LowonganScreenState extends State<LowonganScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: _fetchLowonganData,
+      onRefresh: () async {
+        AppHaptic.fire(AppHapticType.light);
+        await _fetchLowonganData();
+      },
       child: ListView.separated(
         padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
         itemCount: _filteredLowongan.length,
@@ -492,21 +683,41 @@ class _LowonganScreenState extends State<LowonganScreen> {
           final item = _filteredLowongan[index];
           final perusahaan = item['perusahaan'] ?? {};
           final String? logoUrl = perusahaan['logo_perusahaan'];
+          final id = (item['id'] ?? '').toString();
+          final saved = BookmarkService.isSaved(id);
+          final heroTag = 'job-logo-$id';
 
-          // MODIFIKASI: Langsung mengambil string dari database tanpa helper format rupiah
           final String gaji =
               item['gaji']?.toString() ?? "Gaji tidak dicantumkan";
 
-          return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => DetailLowonganScreen(lowongan: item),
+          return Slidable(
+            key: ValueKey(id.isEmpty ? 'job-$index' : id),
+            endActionPane: ActionPane(
+              motion: const BehindMotion(),
+              extentRatio: 0.26,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => _toggleBookmark(item),
+                  backgroundColor:
+                      saved ? const Color(0xFFF3E3D2) : const Color(0xFF7B5E43),
+                  foregroundColor: saved ? AppColors.brownDark : Colors.white,
+                  icon: saved
+                      ? Icons.bookmark_remove_rounded
+                      : Icons.bookmark_add_rounded,
+                  label: saved ? 'Hapus' : 'Simpan',
+                  borderRadius: BorderRadius.circular(18),
                 ),
-              );
-            },
-            child: Container(
+              ],
+            ),
+            child: PressableScale(
+              borderRadius: BorderRadius.circular(22),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  appPageRoute(DetailLowonganScreen(lowongan: item)),
+                );
+              },
+              child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -524,24 +735,35 @@ class _LowonganScreenState extends State<LowonganScreen> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: AppColors.brownLight.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(16),
+                      Hero(
+                        tag: heroTag,
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: AppColors.brownLight.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: logoUrl != null && logoUrl.isNotEmpty
+                              ? Image.network(
+                                  logoUrl,
+                                  fit: BoxFit.cover,
+                                  loadingBuilder:
+                                      (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return const ShimmerBox(
+                                      width: 52,
+                                      height: 52,
+                                    );
+                                  },
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.coffee_rounded,
+                                          color: AppColors.brownDark),
+                                )
+                              : const Icon(Icons.coffee_rounded,
+                                  color: AppColors.brownDark),
                         ),
-                        child: logoUrl != null && logoUrl.isNotEmpty
-                            ? Image.network(
-                                logoUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(Icons.coffee_rounded,
-                                        color: AppColors.brownDark),
-                              )
-                            : const Icon(Icons.coffee_rounded,
-                                color: AppColors.brownDark),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -601,8 +823,56 @@ class _LowonganScreenState extends State<LowonganScreen> {
                 ],
               ),
             ),
+          )
+              .animate()
+              .fadeIn(
+                duration: const Duration(milliseconds: 220),
+                delay: Duration(milliseconds: 30 * (index > 8 ? 8 : index)),
+              )
+              .slideY(begin: 0.04, end: 0),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildShimmerJobCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ShimmerBox(width: 52, height: 52, borderRadius: BorderRadius.all(Radius.circular(16))),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ShimmerBox(height: 14, width: 160),
+                    SizedBox(height: 8),
+                    ShimmerBox(height: 11, width: 110),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16),
+          ShimmerBox(height: 14, width: 120),
+          SizedBox(height: 10),
+          Row(
+            children: [
+              ShimmerBox(height: 24, width: 90, borderRadius: BorderRadius.all(Radius.circular(20))),
+              SizedBox(width: 8),
+              ShimmerBox(height: 24, width: 110, borderRadius: BorderRadius.all(Radius.circular(20))),
+            ],
+          ),
+        ],
       ),
     );
   }

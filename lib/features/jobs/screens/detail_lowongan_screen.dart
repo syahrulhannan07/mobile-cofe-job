@@ -1,6 +1,7 @@
 // lib/features/home/screens/detail_lowongan_screen.dart
 import 'package:flutter/material.dart';
 import '../../../core/constants/colors.dart';
+import '../../../core/widgets/app_page_route.dart';
 import 'apply_job_screen.dart';
 
 class DetailLowonganScreen extends StatelessWidget {
@@ -86,33 +87,36 @@ class DetailLowonganScreen extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 // Logo Perusahaan terintegrasi Network API
-                                Container(
-                                  width: 70,
-                                  height: 70,
-                                  decoration: BoxDecoration(
-                                    color: Colors.black12,
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(15),
-                                    child: logoUrl != null && logoUrl.isNotEmpty
-                                        ? Image.network(
-                                            logoUrl,
-                                            fit: BoxFit.cover,
-                                            errorBuilder:
-                                                (context, error, stackTrace) =>
-                                                    const Icon(
-                                                      Icons.coffee_rounded,
-                                                      color:
-                                                          AppColors.brownDark,
-                                                      size: 30,
-                                                    ),
-                                          )
-                                        : const Icon(
-                                            Icons.coffee_rounded,
-                                            color: AppColors.brownDark,
-                                            size: 30,
-                                          ),
+                                Hero(
+                                  tag: 'job-logo-${lowongan['id']}',
+                                  child: Container(
+                                    width: 70,
+                                    height: 70,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black12,
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(15),
+                                      child:
+                                          logoUrl != null && logoUrl.isNotEmpty
+                                              ? Image.network(
+                                                  logoUrl,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error,
+                                                          stackTrace) =>
+                                                      const Icon(
+                                                    Icons.coffee_rounded,
+                                                    color: AppColors.brownDark,
+                                                    size: 30,
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  Icons.coffee_rounded,
+                                                  color: AppColors.brownDark,
+                                                  size: 30,
+                                                ),
+                                    ),
                                   ),
                                 ),
                                 // Tombol Lamar membawa parameter dinamis dari posisi pekerjaan
@@ -120,8 +124,8 @@ class DetailLowonganScreen extends StatelessWidget {
                                   onPressed: () {
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(
-                                        builder: (context) => ApplyJobScreen(
+                                      appPageRoute(
+                                        ApplyJobScreen(
                                           jobId:
                                               lowongan['id']?.toString() ?? '',
                                           jobTitle: posisiPekerjaan,

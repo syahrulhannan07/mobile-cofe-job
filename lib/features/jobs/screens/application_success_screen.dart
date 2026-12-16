@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/colors.dart';
+import '../../../core/widgets/app_page_route.dart';
 import '../../application_status/screens/tracking_timeline_screen.dart';
 import '../../main_layout.dart';
 import '../widgets/apply_job/apply_job_colors.dart';
@@ -27,6 +29,7 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
   late final AnimationController _flightController;
   late final AnimationController _hoverController;
   late final AnimationController _pulseController;
+  late final ConfettiController _confettiController;
 
   late final Animation<double> _flightAnim;
   late final Animation<double> _contentAnim;
@@ -55,10 +58,14 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
+    _confettiController = ConfettiController(
+      duration: const Duration(seconds: 2),
+    );
 
     _flightController.forward().then((_) {
       if (mounted) {
         _hoverController.repeat(reverse: true);
+        _confettiController.play();
       }
     });
   }
@@ -68,12 +75,13 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
     _flightController.dispose();
     _hoverController.dispose();
     _pulseController.dispose();
+    _confettiController.dispose();
     super.dispose();
   }
 
   void _goToBeranda() {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainLayout(initialIndex: 0)),
+      appPageRoute(const MainLayout(initialIndex: 0)),
       (route) => false,
     );
   }
@@ -81,15 +89,13 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
   void _goToApplicationStatus() {
     final navigator = Navigator.of(context);
     navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainLayout(initialIndex: 2)),
+      appPageRoute(const MainLayout(initialIndex: 2)),
       (route) => false,
     );
     final id = widget.lamaranId;
     if (id != null) {
       navigator.push(
-        MaterialPageRoute(
-          builder: (_) => TrackingTimelineScreen(lamaranId: id),
-        ),
+        appPageRoute(TrackingTimelineScreen(lamaranId: id)),
       );
     }
   }
@@ -105,8 +111,10 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFFBF7F0),
-        body: SafeArea(
-          child: Padding(
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
             child: Column(
               children: [
@@ -366,9 +374,26 @@ class _ApplicationSuccessScreenState extends State<ApplicationSuccessScreen>
                     ],
                   ),
                 ),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirectionality: BlastDirectionality.explosive,
+              numberOfParticles: 24,
+              gravity: 0.25,
+              colors: const [
+                Color(0xFFC49A6C),
+                Color(0xFFF6DFC2),
+                Color(0xFF7B5E43),
+                Color(0xFFFFFFFF),
               ],
             ),
           ),
+          ],
         ),
       ),
     );

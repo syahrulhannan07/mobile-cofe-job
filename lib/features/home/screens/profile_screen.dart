@@ -11,6 +11,7 @@ import '../../../core/network/api_config.dart';
 import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 import '../widgets/coffee_drip_card.dart';
+import '../widgets/coffee_records.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -289,9 +290,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _deleteItemDirectly(
     String type,
     String id,
-    int localIndex,
-  ) async {
-    bool confirm = await _showConfirmDeleteDialog();
+    int localIndex, {
+    bool tanya = true,
+  }) async {
+    bool confirm = !tanya || await _showConfirmDeleteDialog();
     if (!confirm) return;
 
     setState(() => _isLoading = true);
@@ -396,13 +398,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // --- MANDIRI: SIMPAN/UPDATE SATU DATA PENDIDIKAN ---
-  Future<void> _saveSinglePendidikan(int index) async {
+  Future<bool> _saveSinglePendidikan(int index) async {
     final form = _pendidikanForms[index];
     String institusi = (form['institusi'] as TextEditingController).text;
 
     if (institusi.isEmpty) {
       _showSnackBar("Nama Institusi harus diisi.");
-      return;
+      return false;
     }
 
     setState(() => _isLoading = true);
@@ -441,7 +443,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showSnackBar("Data pendidikan berhasil disimpan.");
-        _fetchProfileData(); // Reload biar ID sinkron
+        await _fetchProfileData(); // Reload biar ID sinkron
+        return true;
       } else {
         final errorData = json.decode(response.body);
         _showSnackBar(
@@ -453,21 +456,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } finally {
       setState(() => _isLoading = false);
     }
+    return false;
   }
 
   // --- MANDIRI: SIMPAN SATU DATA SKILL (HANYA POST DATA BARU) ---
-  Future<void> _saveSingleSkill(int index) async {
+  Future<bool> _saveSingleSkill(int index) async {
     final form = _skillForms[index];
     String namaSkill = (form['nama_skill'] as TextEditingController).text;
 
     if (namaSkill.isEmpty) {
       _showSnackBar("Nama skill tidak boleh kosong.");
-      return;
+      return false;
     }
 
     if (form['id'] != null && form['id'].toString().isNotEmpty) {
       _showSnackBar("Skill ini sudah tersimpan di database.");
-      return;
+      return false;
     }
 
     setState(() => _isLoading = true);
@@ -487,7 +491,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showSnackBar("Keahlian baru berhasil ditambahkan.");
-        _fetchProfileData();
+        await _fetchProfileData();
+        return true;
       } else {
         final errorData = json.decode(response.body);
         _showSnackBar(errorData['message'] ?? "Gagal menambahkan keahlian.");
@@ -497,17 +502,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } finally {
       setState(() => _isLoading = false);
     }
+    return false;
   }
 
   // --- MANDIRI: SIMPAN/UPDATE SATU DATA PENGALAMAN ---
-  Future<void> _saveSinglePengalaman(int index) async {
+  Future<bool> _saveSinglePengalaman(int index) async {
     final form = _pengalamanForms[index];
     String namaPerusahaan =
         (form['nama_perusahaan'] as TextEditingController).text;
 
     if (namaPerusahaan.isEmpty) {
       _showSnackBar("Nama perusahaan harus diisi.");
-      return;
+      return false;
     }
 
     setState(() => _isLoading = true);
@@ -547,7 +553,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showSnackBar("Data pengalaman kerja berhasil disimpan.");
-        _fetchProfileData();
+        await _fetchProfileData();
+        return true;
       } else {
         final errorData = json.decode(response.body);
         _showSnackBar(errorData['message'] ?? "Gagal menyimpan pengalaman.");
@@ -556,6 +563,63 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showSnackBar("Terjadi kesalahan: $e");
     } finally {
       setState(() => _isLoading = false);
+    }
+    return false;
+  }
+
+  List<Map<String, dynamic>> _forms(CoffeeKind kind) => switch (kind) {
+        CoffeeKind.pendidikan => _pendidikanForms,
+        CoffeeKind.skill => _skillForms,
+        CoffeeKind.pengalaman => _pengalamanForms,
+      };
+
+  Future<void> _openForm(CoffeeKind kind, [int? index]) async {
+    final old = index == null ? null : _forms(kind)[index];
+    final values = await showCoffeeFormSheet(context, kind, form: old);
+    if (values == null || !mounted) return;
+
+    final oldId = old?['id']?.toString();
+    // Skill tersimpan tidak bisa di-update: simpan yang baru, lalu hapus lama
+    final gantiSkill = kind == CoffeeKind.skill && oldId != null;
+    if (gantiSkill && values['nama_skill'] == old!['nama_skill'].text) return;
+
+    if (index == null || gantiSkill) {
+      switch (kind) {
+        case CoffeeKind.pendidikan:
+          _addPendidikanForm();
+        case CoffeeKind.skill:
+          _addSkillForm();
+        case CoffeeKind.pengalaman:
+          _addPengalamanForm();
+      }
+    }
+    final i = index == null || gantiSkill ? _forms(kind).length - 1 : index;
+    final form = _forms(kind)[i];
+    writeCoffeeValues(form, values);
+
+    final ok = await switch (kind) {
+      CoffeeKind.pendidikan => _saveSinglePendidikan(i),
+      CoffeeKind.skill => _saveSingleSkill(i),
+      CoffeeKind.pengalaman => _saveSinglePengalaman(i),
+    };
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => form['gagal'] = true);
+    } else if (gantiSkill) {
+      final lama =
+          _skillForms.indexWhere((f) => f['id']?.toString() == oldId);
+      if (lama >= 0) {
+        await _deleteItemDirectly('skill', oldId, lama, tanya: false);
+      }
+    }
+  }
+
+  void _deleteRecord(CoffeeKind kind, int index) {
+    final id = _forms(kind)[index]['id'];
+    if (id != null) {
+      _deleteItemDirectly(kind.name, id.toString(), index);
+    } else {
+      setState(() => _forms(kind).removeAt(index));
     }
   }
 
@@ -870,280 +934,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
 
                           // --- RIWAYAT PENDIDIKAN ---
-                          CoffeeDripCard(
-                            shape: CoffeeShape.tetesKanan,
-                            title: "Riwayat Pendidikan",
-                            actionLabel: "Tambah",
-                            actionIcon: Icons.add_circle_outline,
-                            onAction: () => _addPendidikanForm(),
-                            child: _pendidikanForms.isEmpty
-                              ? _buildEmptyState("Belum ada data pendidikan.")
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _pendidikanForms.length,
-                                  itemBuilder: (context, index) {
-                                    final item = _pendidikanForms[index];
-                                    final bool isSavedInDb =
-                                        item['id'] != null &&
-                                        item['id'].toString().isNotEmpty;
-                                    return _buildCardWrapper(
-                                      index: index,
-                                      onRemove: () {
-                                        if (isSavedInDb) {
-                                          _deleteItemDirectly(
-                                            'pendidikan',
-                                            item['id'],
-                                            index,
-                                          );
-                                        } else {
-                                          setState(
-                                            () => _pendidikanForms.removeAt(
-                                              index,
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      child: Column(
-                                        children: [
-                                          _buildSimpleField(
-                                            "Nama Institusi",
-                                            item['institusi']!,
-                                          ),
-                                          _buildSimpleField(
-                                            "Jurusan",
-                                            item['jurusan']!,
-                                          ),
-                                          _buildSimpleField(
-                                            "Tingkat (ex: S1/D3)",
-                                            item['tingkat']!,
-                                          ),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: _buildSimpleDateField(
-                                                  "Tahun Mulai",
-                                                  item['tahun_mulai']!,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: _buildSimpleDateField(
-                                                  "Tahun Selesai",
-                                                  item['tahun_selesai']!,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: ElevatedButton.icon(
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: coffeeBrown,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 8,
-                                                    ),
-                                              ),
-                                              onPressed: () =>
-                                                  _saveSinglePendidikan(index),
-                                              icon: const Icon(
-                                                Icons.check_rounded,
-                                                size: 16,
-                                                color: Colors.white,
-                                              ),
-                                              label: Text(
-                                                isSavedInDb
-                                                    ? "Perbarui"
-                                                    : "Simpan",
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                          ),
+                          CoffeeRecordSection(
+          kind: CoffeeKind.pendidikan,
+          forms: _pendidikanForms,
+          onAdd: () => _openForm(CoffeeKind.pendidikan),
+          onEdit: (i) => _openForm(CoffeeKind.pendidikan, i),
+          onDelete: (i) => _deleteRecord(CoffeeKind.pendidikan, i),
+        ),
                           // --- SKILL / KEAHLIAN ---
-                          CoffeeDripCard(
-                            shape: CoffeeShape.gelombangBawah,
-                            title: "Keahlian / Skill",
-                            actionLabel: "Tambah",
-                            actionIcon: Icons.add_circle_outline,
-                            onAction: () => _addSkillForm(),
-                            child: _skillForms.isEmpty
-                              ? _buildEmptyState("Belum ada data keahlian.")
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _skillForms.length,
-                                  itemBuilder: (context, index) {
-                                    final item = _skillForms[index];
-                                    final bool isFromDb =
-                                        item['id'] != null &&
-                                        item['id'].toString().isNotEmpty;
-
-                                    return _buildCardWrapper(
-                                      index: index,
-                                      onRemove: () {
-                                        if (isFromDb) {
-                                          _deleteItemDirectly(
-                                            'skill',
-                                            item['id'],
-                                            index,
-                                          );
-                                        } else {
-                                          setState(
-                                            () => _skillForms.removeAt(index),
-                                          );
-                                        }
-                                      },
-                                      child: Column(
-                                        children: [
-                                          _buildSimpleField(
-                                            isFromDb
-                                                ? "Nama Skill (Tersimpan)"
-                                                : "Nama Skill Baru",
-                                            item['nama_skill']!,
-                                            readOnly: isFromDb,
-                                          ),
-                                          if (!isFromDb) ...[
-                                            const SizedBox(height: 8),
-                                            Align(
-                                              alignment: Alignment.centerRight,
-                                              child: ElevatedButton.icon(
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: coffeeBrown,
-                                                ),
-                                                onPressed: () =>
-                                                    _saveSingleSkill(index),
-                                                icon: const Icon(
-                                                  Icons.save,
-                                                  size: 16,
-                                                  color: Colors.white,
-                                                ),
-                                                label: const Text(
-                                                  "Simpan Skill",
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                          ),
+                          CoffeeRecordSection(
+          kind: CoffeeKind.skill,
+          forms: _skillForms,
+          onAdd: () => _openForm(CoffeeKind.skill),
+          onEdit: (i) => _openForm(CoffeeKind.skill, i),
+          onDelete: (i) => _deleteRecord(CoffeeKind.skill, i),
+        ),
                           // --- PENGALAMAN KERJA ---
-                          CoffeeDripCard(
-                            shape: CoffeeShape.tetesKiri,
-                            title: "Pengalaman Kerja",
-                            actionLabel: "Tambah",
-                            actionIcon: Icons.add_circle_outline,
-                            onAction: () => _addPengalamanForm(),
-                            child: _pengalamanForms.isEmpty
-                              ? _buildEmptyState(
-                                  "Belum ada data pengalaman kerja.",
-                                )
-                              : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: _pengalamanForms.length,
-                                  itemBuilder: (context, index) {
-                                    final item = _pengalamanForms[index];
-                                    final bool isSavedInDb =
-                                        item['id'] != null &&
-                                        item['id'].toString().isNotEmpty;
-                                    return _buildCardWrapper(
-                                      index: index,
-                                      onRemove: () {
-                                        if (isSavedInDb) {
-                                          _deleteItemDirectly(
-                                            'pengalaman',
-                                            item['id'],
-                                            index,
-                                          );
-                                        } else {
-                                          setState(
-                                            () => _pengalamanForms.removeAt(
-                                              index,
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      child: Column(
-                                        children: [
-                                          _buildSimpleField(
-                                            "Nama Perusahaan",
-                                            item['nama_perusahaan']!,
-                                          ),
-                                          _buildSimpleField(
-                                            "Posisi / Jabatan",
-                                            item['posisi']!,
-                                          ),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: _buildSimpleDateField(
-                                                  "Tanggal Mulai",
-                                                  item['tanggal_mulai']!,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Expanded(
-                                                child: _buildSimpleDateField(
-                                                  "Tanggal Selesai",
-                                                  item['tanggal_selesai']!,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          _buildSimpleField(
-                                            "Deskripsi Pekerjaan",
-                                            item['deskripsi']!,
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: ElevatedButton.icon(
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: coffeeBrown,
-                                              ),
-                                              onPressed: () =>
-                                                  _saveSinglePengalaman(index),
-                                              icon: const Icon(
-                                                Icons.check_rounded,
-                                                size: 16,
-                                                color: Colors.white,
-                                              ),
-                                              label: Text(
-                                                isSavedInDb
-                                                    ? "Perbarui"
-                                                    : "Simpan",
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                          ),
+                          CoffeeRecordSection(
+          kind: CoffeeKind.pengalaman,
+          forms: _pengalamanForms,
+          onAdd: () => _openForm(CoffeeKind.pengalaman),
+          onEdit: (i) => _openForm(CoffeeKind.pengalaman, i),
+          onDelete: (i) => _deleteRecord(CoffeeKind.pengalaman, i),
+        ),
                           const SizedBox(height: 40),
                         ],
                       ),

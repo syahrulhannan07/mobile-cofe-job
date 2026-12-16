@@ -322,9 +322,11 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
             child: Column(
               children: [
                 // Logo dengan border ring emas
-                Container(
-                  width: 104,
-                  height: 104,
+                Hero(
+                  tag: 'company-logo-${_activeData['id_perusahaan']}',
+                  child: Container(
+                    width: 104,
+                    height: 104,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: _accentAmber, width: 3),
@@ -358,6 +360,7 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
                             ),
                     ),
                   ),
+                ),
                 ),
                 const SizedBox(height: 20),
                 // Nama perusahaan

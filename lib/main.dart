@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/network/api_config.dart';
+import 'core/services/bookmark_service.dart';
 import 'core/services/notification_navigation_service.dart';
 import 'features/splash/splash_screen.dart';
 
@@ -21,6 +22,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await BookmarkService.init();
 
   try {
     if (kIsWeb) {

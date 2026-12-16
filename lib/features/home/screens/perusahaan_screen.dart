@@ -185,18 +185,28 @@ class _PerusahaanScreenState extends State<PerusahaanScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // 2. Search Bar & Filter Lokasi (satu container, samakan dengan Lowongan)
+            // 2. Hero Section Banner bertema cairan kopi (konsisten dengan CoffeeDripCard di Profile)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _PerusahaanHeroBanner(
+                companyCount: _allPerusahaan.length,
+                locationCount: _locationsOf(_allPerusahaan).length,
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 3. Search Bar & Filter Lokasi (satu container, samakan dengan Lowongan)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _buildSearchAndFilter(
                 _locationsOf(_allPerusahaan).isNotEmpty,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // 3. Daftar Perusahaan Menggunakan FutureBuilder
+            // 4. Daftar Perusahaan Menggunakan FutureBuilder
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
                 future: _futurePerusahaan,
@@ -632,4 +642,229 @@ class _PerusahaanScreenState extends State<PerusahaanScreen> {
       ),
     );
   }
+}
+
+class _PerusahaanHeroBanner extends StatelessWidget {
+  final int companyCount;
+  final int locationCount;
+
+  const _PerusahaanHeroBanner({
+    required this.companyCount,
+    required this.locationCount,
+  });
+
+  static const Color _coffee = Color(0xFF635147);
+  static const Color _coffeeDark = Color(0xFF4B362B);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: _coffee.withValues(alpha: 0.10),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _coffee.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: const _PerusahaanHeroLiquidPainter(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Zona cairan kopi di atas (teks putih kontras di atas gradasi espresso)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.storefront_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Jelajahi Mitra Kafe',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        SizedBox(height: 1),
+                        Text(
+                          'Kenali profil & budaya kerja kedai impianmu',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFFF3E7D9),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (companyCount > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$companyCount Mitra',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: _coffeeDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 38),
+              // Zona putih krem bersih di bawah lelehan cairan kopi
+              Row(
+                children: [
+                  _infoChip(
+                    icon: Icons.location_on_outlined,
+                    label: locationCount > 0
+                        ? '$locationCount Lokasi Tersedia'
+                        : 'Berbagai Lokasi',
+                  ),
+                  const SizedBox(width: 8),
+                  _infoChip(
+                    icon: Icons.local_cafe_outlined,
+                    label: 'Kafe & Roastery',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoChip({required IconData icon, required String label}) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8F0E7),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.cardOutline.withValues(alpha: 0.65),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: _coffee),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _coffeeDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PerusahaanHeroLiquidPainter extends CustomPainter {
+  const _PerusahaanHeroLiquidPainter();
+
+  static const Color _coffee = Color(0xFF635147);
+  static const Color _coffeeDark = Color(0xFF4B362B);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+
+    // Aksen gelombang crema tipis di belakang lelehan utama
+    final cremaPath = Path()
+      ..lineTo(w, 0)
+      ..lineTo(w, 82)
+      ..cubicTo(w * 0.84, 96, w * 0.72, 74, w * 0.54, 88)
+      ..cubicTo(w * 0.36, 102, w * 0.22, 72, 0, 84)
+      ..close();
+    canvas.drawPath(
+      cremaPath,
+      Paint()..color = const Color(0xFFC49A6C).withValues(alpha: 0.24),
+    );
+
+    // Lelehan cairan kopi utama (gaya sama dengan CoffeeDripCard di Profile)
+    final dripPath = Path()
+      ..lineTo(w, 0)
+      ..lineTo(w, 70)
+      ..cubicTo(w * 0.93, 92, w * 0.85, 94, w * 0.80, 74)
+      ..cubicTo(w * 0.75, 62, w * 0.65, 70, w * 0.58, 82)
+      ..cubicTo(w * 0.50, 92, w * 0.42, 78, w * 0.34, 68)
+      ..cubicTo(w * 0.24, 60, w * 0.14, 88, w * 0.07, 84)
+      ..cubicTo(w * 0.03, 82, w * 0.01, 70, 0, 68)
+      ..close();
+
+    final paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_coffee, _coffeeDark],
+      ).createShader(Offset.zero & size);
+
+    canvas.drawPath(dripPath, paint);
+
+    // Tetesan kopi bulat halus seperti pada CoffeeDripCard
+    const drops = <(double, double, double)>[
+      (0.73, 84, 4.2),
+      (0.51, 92, 2.8),
+      (0.16, 88, 3.2),
+    ];
+    for (final (xf, y, r) in drops) {
+      canvas.drawCircle(Offset(w * xf, y), r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

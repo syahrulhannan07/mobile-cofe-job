@@ -1,5 +1,6 @@
 // lib/features/home/main_layout.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/constants/colors.dart';
 import 'auth/services/auth_service.dart';
 import 'chatbot/widgets/floating_chatbot.dart';
@@ -56,29 +57,71 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
       children: [
         Scaffold(
           backgroundColor: AppColors.scaffoldBackground,
-          body: _screens[_currentIndex],
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.03, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey<int>(_currentIndex),
+              child: _screens[_currentIndex],
+            ),
+          ),
           bottomNavigationBar: SafeArea(
             child: Container(
               height: 70,
               margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: AppColors.brownLight,
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildNavItem(index: 0, icon: Icons.home_filled),
-                  _buildNavItem(
-                    index: 1,
-                    icon: Icons.business_center_rounded,
-                  ),
-                  _buildNavItem(
-                    index: 2,
-                    icon: Icons.person_search_rounded,
-                  ),
-                  _buildNavItem(index: 3, icon: Icons.settings_rounded),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const itemCount = 4;
+                  final itemWidth = constraints.maxWidth / itemCount;
+                  return Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        left: _currentIndex * itemWidth + (itemWidth - 70) / 2,
+                        top: 10,
+                        child: Container(
+                          width: 70,
+                          height: 50,
+                          decoration: BoxDecoration(
+                            color: AppColors.brownDark,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          _buildNavItem(index: 0, icon: Icons.home_filled),
+                          _buildNavItem(
+                            index: 1,
+                            icon: Icons.business_center_rounded,
+                          ),
+                          _buildNavItem(
+                            index: 2,
+                            icon: Icons.person_search_rounded,
+                          ),
+                          _buildNavItem(index: 3, icon: Icons.settings_rounded),
+                        ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -88,29 +131,33 @@ class _MainLayoutState extends State<MainLayout> with WidgetsBindingObserver {
     );
   }
 
-  // Fungsi untuk membuat setiap item di Navbar
   Widget _buildNavItem({required int index, required IconData icon}) {
     final bool isActive = _currentIndex == index;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _currentIndex = index; // Ubah index saat di-tap
-        });
-      },
-      child: Container(
-        width: 70, // Lebar kotak aktif
-        height: 50, // Tinggi kotak aktif
-        decoration: BoxDecoration(
-          // Jika aktif, beri warna cokelat tua, jika tidak transparan
-          color: isActive ? AppColors.brownDark : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(
-          icon,
-          size: 30,
-          // Warna icon berubah sesuai status aktif
-          color: isActive ? Colors.white : AppColors.textMain,
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (_currentIndex == index) return;
+          HapticFeedback.selectionClick();
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        child: SizedBox(
+          height: 70,
+          child: Center(
+            child: AnimatedScale(
+              scale: isActive ? 1.0 : 0.94,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: Icon(
+                icon,
+                size: 30,
+                color: isActive ? Colors.white : AppColors.textMain,
+              ),
+            ),
+          ),
         ),
       ),
     );
