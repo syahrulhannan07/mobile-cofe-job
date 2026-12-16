@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/colors.dart';
 import '../../main_layout.dart';
 import '../services/auth_service.dart';
-import '../widgets/coffee_auth_backdrop.dart';
-import '../widgets/custom_text_field.dart';
+import '../widgets/coffee_auth_widgets.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -455,121 +454,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CoffeeAuthBackdrop(),
-          SizedBox.expand(
-            child: SafeArea(
-              child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            const CoffeeHeader(title: 'Daftar', height: 230),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
               child: Column(
                 children: [
-                  const SizedBox(height: 12),
-
-                  // Medallion Logo
-                  Container(
-                    width: 92,
-                    height: 92,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFCF8),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFE4D1B9),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF3B261C).withValues(alpha: 0.10),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Image.asset(
-                      'assets/logo_cofe_job.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.coffee_rounded,
-                          size: 46,
-                          color: Color(0xFF7B5E43),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
                   const Text(
                     'Buat Akun Baru',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF3B261C),
-                      letterSpacing: -0.4,
-                    ),
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: Color(0xFF66462F)),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Mulai langkah pertamamu bersama CafeJob',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF8C6B54),
-                    ),
+                    style: TextStyle(fontSize: 13, color: Color(0xFF8C6B54)),
                   ),
-                  const SizedBox(height: 22),
-
-                  // Card Form Daftar
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFCF8),
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                        color: const Color(0xFFE7D7C2),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF3B261C).withValues(alpha: 0.08),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        CustomTextField(
-                          label: 'Username',
+                  const SizedBox(height: 20),
+                  Column(
+                    children: [
+                        CoffeeField(
                           controller: _usernameController,
                           hintText: 'Masukkan nama lengkap',
                           prefixIcon: Icons.person_outline_rounded,
                         ),
                         const SizedBox(height: 15),
-                        CustomTextField(
-                          label: 'Email',
+                        CoffeeField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           hintText: 'Masukkan email',
                           prefixIcon: Icons.email_outlined,
                         ),
                         const SizedBox(height: 15),
-                        CustomTextField(
-                          label: 'Password',
+                        CoffeeField(
                           isPassword: true,
                           controller: _passwordController,
                           hintText: 'Buat password',
                           prefixIcon: Icons.lock_outline_rounded,
                         ),
                         const SizedBox(height: 15),
-                        CustomTextField(
-                          label: 'Konfirmasi Password',
+                        CoffeeField(
                           isPassword: true,
                           controller: _confirmPasswordController,
                           hintText: 'Ulangi password',
@@ -594,7 +521,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ],
                                     ),
                               color: isBusy ? Colors.grey.shade400 : null,
-                              borderRadius: BorderRadius.circular(30),
+                              borderRadius: BorderRadius.circular(8),
                               boxShadow: isBusy
                                   ? null
                                   : [
@@ -613,7 +540,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 shadowColor: Colors.transparent,
                                 disabledBackgroundColor: Colors.transparent,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               child: isBusy
@@ -709,7 +636,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             backgroundColor: Colors.white,
                             minimumSize: const Size(double.infinity, 50),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             side: const BorderSide(
                               color: Color(0xFFE0C9A6),
@@ -719,7 +646,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ],
                     ),
-                  ),
                   const SizedBox(height: 20),
 
                   // Navigasi ke Login
@@ -752,9 +678,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
-          ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

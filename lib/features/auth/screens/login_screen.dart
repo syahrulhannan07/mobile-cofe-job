@@ -7,8 +7,7 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/network/api_config.dart';
 import '../../main_layout.dart';
 import '../services/auth_service.dart';
-import '../widgets/coffee_auth_backdrop.dart';
-import '../widgets/custom_text_field.dart';
+import '../widgets/coffee_auth_widgets.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
@@ -226,119 +225,36 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Stack(
-        children: [
-          // Background gradasi hangat + gelombang cairan kopi
-          const CoffeeAuthBackdrop(),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Medallion Logo
-                    Container(
-                      width: 108,
-                      height: 108,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFCF8),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFE4D1B9),
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF3B261C)
-                                .withValues(alpha: 0.10),
-                            blurRadius: 22,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        'assets/logo_cofe_job.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(
-                            Icons.coffee_rounded,
-                            size: 56,
-                            color: Color(0xFF7B5E43),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Badge Brand
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Headline & Subtitle dengan kontras terbaca nyaman
-                    const Text(
-                      'Selamat Datang',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF3B261C),
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Masuk dan temukan karier impianmu di CafeJob',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF8C6B54),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-
-                    // Card Form Login
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFCF8),
-                        borderRadius: BorderRadius.circular(26),
-                        border: Border.all(
-                          color: const Color(0xFFE7D7C2),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF3B261C)
-                                .withValues(alpha: 0.08),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          CustomTextField(
-                            label: 'Email',
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            const CoffeeHeader(title: 'Masuk', height: 270),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
+              child: Column(
+                children: [
+                  const Text(
+                    'Selamat Datang',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: Color(0xFF66462F)),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Masuk dan temukan karier impianmu di CafeJob',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: Color(0xFF8C6B54)),
+                  ),
+                  const SizedBox(height: 20),
+                  Column(
+                    children: [
+                          CoffeeField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             hintText: 'Masukkan email',
                             prefixIcon: Icons.email_outlined,
                           ),
                           const SizedBox(height: 16),
-                          CustomTextField(
-                            label: 'Password',
+                          CoffeeField(
                             isPassword: true,
                             controller: _passwordController,
                             hintText: 'Masukkan password',
@@ -389,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ],
                                       ),
                                 color: _isLoading ? Colors.grey.shade400 : null,
-                                borderRadius: BorderRadius.circular(30),
+                                borderRadius: BorderRadius.circular(8),
                                 boxShadow: _isLoading
                                     ? null
                                     : [
@@ -408,7 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   shadowColor: Colors.transparent,
                                   disabledBackgroundColor: Colors.transparent,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
                                 child: _isLoading
@@ -505,7 +421,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               backgroundColor: Colors.white,
                               minimumSize: const Size(double.infinity, 50),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(30),
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               side: const BorderSide(
                                 color: Color(0xFFE0C9A6),
@@ -515,7 +431,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                       ),
-                    ),
                     const SizedBox(height: 22),
 
                     // Footer ke Daftar
@@ -552,12 +467,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                  ],
-                ),
+                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

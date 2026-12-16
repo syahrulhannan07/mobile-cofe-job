@@ -189,6 +189,52 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
   }
 
+  IconData _notificationIcon(Map<String, dynamic> notif) {
+    final String url = (notif['url'] ?? '').toString().toLowerCase();
+    final String teks =
+        '${notif['judul'] ?? ''} ${notif['pesan'] ?? ''}'.toLowerCase();
+
+    if (url.contains('status-lamaran')) {
+      if (teks.contains('diterima') ||
+          teks.contains('lolos') ||
+          teks.contains('selamat')) {
+        return Icons.check_circle_outline_rounded;
+      }
+      if (teks.contains('ditolak') || teks.contains('gagal')) {
+        return Icons.cancel_outlined;
+      }
+      if (teks.contains('wawancara') || teks.contains('jadwal')) {
+        return Icons.event_available_rounded;
+      }
+      if (teks.contains('review')) {
+        return Icons.fact_check_outlined;
+      }
+      return Icons.assignment_turned_in_outlined;
+    }
+
+    if (url.contains('lowongan')) return Icons.work_outline_rounded;
+    if (url.contains('profil')) return Icons.person_outline_rounded;
+
+    if (teks.contains('wawancara') || teks.contains('jadwal')) {
+      return Icons.event_available_rounded;
+    }
+    if (teks.contains('diterima') ||
+        teks.contains('lolos') ||
+        teks.contains('selamat')) {
+      return Icons.check_circle_outline_rounded;
+    }
+    if (teks.contains('ditolak') || teks.contains('gagal')) {
+      return Icons.cancel_outlined;
+    }
+    if (teks.contains('profil') ||
+        teks.contains('password') ||
+        teks.contains('email')) {
+      return Icons.person_outline_rounded;
+    }
+    if (teks.contains('lowongan')) return Icons.work_outline_rounded;
+    return Icons.notifications_none_rounded;
+  }
+
   // Memformat jam dari ISO string → "HH:mm"
   String _formatTime(String? dateStr) {
     if (dateStr == null) return "Baru saja";
@@ -663,8 +709,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                         shape: BoxShape.circle,
                                                       ),
                                                       child: Icon(
-                                                        Icons
-                                                            .work_outline_rounded,
+                                                        _notificationIcon(notif),
                                                         size: 20,
                                                         color: dibaca
                                                             ? Colors.grey

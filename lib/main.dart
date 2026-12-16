@@ -7,8 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/network/api_config.dart';
 import 'core/services/notification_navigation_service.dart';
-import 'features/auth/screens/login_screen.dart';
-import 'features/main_layout.dart';
+import 'features/splash/splash_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -63,10 +62,10 @@ Future<void> main() async {
   if (!kIsWeb) {
     await FirebaseMessaging.instance
         .setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+          alert: true,
+          badge: true,
+          sound: true,
+        );
     await NotificationNavigationService.initialize(navigatorKey: navigatorKey);
   }
 
@@ -82,10 +81,12 @@ Future<void> main() async {
       await dio.post(
         ApiConfig.updateFcmToken,
         data: {'fcm_token': token},
-        options: Options(headers: {
-          'Authorization': 'Bearer $jwt',
-          'Accept': 'application/json',
-        }),
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $jwt',
+            'Accept': 'application/json',
+          },
+        ),
       );
       debugPrint('FCM token synced to backend');
     } catch (e) {
@@ -114,7 +115,9 @@ Future<void> main() async {
 
   final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
   if (initialMessage != null) {
-    final route = NotificationNavigationService.extractRoute(initialMessage.data);
+    final route = NotificationNavigationService.extractRoute(
+      initialMessage.data,
+    );
     if (route != null) {
       await NotificationNavigationService.savePendingRoute(route);
     }
@@ -125,23 +128,29 @@ Future<void> main() async {
     await NotificationNavigationService.showForegroundNotification(message);
     final context = navigatorKey.currentContext;
     if (context != null && context.mounted) {
-      final title = message.notification?.title ??
+      final title =
+          message.notification?.title ??
           message.data['judul']?.toString() ??
           'Notifikasi Cafe Job';
-      final body = message.notification?.body ??
-          message.data['pesan']?.toString() ??
-          '';
+      final body =
+          message.notification?.body ?? message.data['pesan']?.toString() ?? '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$title${body.isNotEmpty ? ': $body' : ''}',
-              maxLines: 2, overflow: TextOverflow.ellipsis),
+          content: Text(
+            '$title${body.isNotEmpty ? ': $body' : ''}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           backgroundColor: const Color(0xFF422E26),
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: 'Lihat',
             textColor: const Color(0xFFF0B85E),
             onPressed: () {
-              NotificationNavigationService.handleMessageTap(message, navigatorKey);
+              NotificationNavigationService.handleMessageTap(
+                message,
+                navigatorKey,
+              );
             },
           ),
         ),
@@ -169,21 +178,16 @@ class CafeJobApp extends StatefulWidget {
 
 class _CafeJobAppState extends State<CafeJobApp> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      NotificationNavigationService.consumeAndNavigate(navigatorKey);
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Cafe Job',
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(fontFamily: 'sans-serif', useMaterial3: true),
-      home: widget.isLoggedIn ? const MainLayout() : const LoginScreen(),
+      home: SplashScreen(
+        isLoggedIn: widget.isLoggedIn,
+        navigatorKey: navigatorKey,
+      ),
     );
   }
 }

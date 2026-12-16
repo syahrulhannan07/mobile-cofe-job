@@ -1,4 +1,4 @@
-// lib/features/home/screens/tracking_timeline_screen.dart
+// lib/features/application_status/screens/tracking_timeline_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +11,8 @@ import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
 import '../../face_verification/models/face_verification_outcome.dart';
 import '../../face_verification/screens/face_verification_screen.dart';
+import 'status_animation.dart';
+import 'tracking_scene.dart';
 
 class TrackingTimelineScreen extends StatefulWidget {
   final int lamaranId;
@@ -617,172 +619,90 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
                 ),
 
                 // Body
-                SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_wawancara != null) ...[
-                        // Nama Pelamar + Status (satu baris, sesuai website)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Expanded(
-                              child: _buildPopupDetailRow(
-                                "Nama Pelamar",
-                                _data?['nama_pelamar'] ?? 'Pelamar',
-                                Icons.person_outline_rounded,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(left: 4, bottom: 6),
-                                    child: Text(
-                                      "Status",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0x993D2722),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFBB041),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(
-                                          Icons.calendar_today_rounded,
-                                          size: 13,
-                                          color: Color(0xFF2D1B18),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Flexible(
-                                          child: Text(
-                                            _wawancara?['status_jadwal'] ??
-                                                _wawancara?['status'] ??
-                                                'Terjadwal',
-                                            style: const TextStyle(
-                                              color: Color(0xFF3D2722),
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
-                                            maxLines: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Lokasi dengan brown icon box (sesuai website)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(left: 4, bottom: 6),
-                              child: Text(
-                                "Lokasi / Link Pertemuan",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0x993D2722),
-                                  fontWeight: FontWeight.w600,
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_wawancara != null) ...[
+                          // Nama Pelamar + Status (satu baris, sesuai website)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: _buildPopupDetailRow(
+                                  "Nama Pelamar",
+                                  _data?['nama_pelamar'] ?? 'Pelamar',
+                                  Icons.person_outline_rounded,
                                 ),
                               ),
-                            ),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8F4F1),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF805000),
-                                      borderRadius: BorderRadius.circular(10),
+                              const SizedBox(width: 12),
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(left: 4, bottom: 6),
+                                      child: Text(
+                                        "Status",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0x993D2722),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
-                                    child: const Icon(
-                                      Icons.location_on_rounded,
-                                      color: Color(0xFFFBB041),
-                                      size: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _data?['nama_kafe'] ?? '-',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFBB041),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_today_rounded,
+                                            size: 13,
                                             color: Color(0xFF2D1B18),
                                           ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          _wawancara?['lokasi'] ?? '-',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0x993D2722),
+                                          const SizedBox(width: 5),
+                                          Flexible(
+                                            child: Text(
+                                              _wawancara?['status_jadwal'] ??
+                                                  _wawancara?['status'] ??
+                                                  'Terjadwal',
+                                              style: const TextStyle(
+                                                color: Color(0xFF3D2722),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                              maxLines: 1,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Tanggal & Waktu
-                        _buildPopupDetailRow(
-                          "Tanggal & Waktu",
-                          _formatTanggal(
-                            _wawancara?['tanggal'] ??
-                                _wawancara?['waktu_wawancara'],
-                            denganJam: true,
+                            ],
                           ),
-                          Icons.access_time_rounded,
-                        ),
-
-                        if (_wawancara?['catatan'] != null &&
-                            (_wawancara?['catatan']?.toString().isNotEmpty ??
-                                false)) ...[
                           const SizedBox(height: 14),
+
+                          // Lokasi dengan brown icon box (sesuai website)
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Padding(
                                 padding: EdgeInsets.only(left: 4, bottom: 6),
                                 child: Text(
-                                  "Catatan Tambahan",
+                                  "Lokasi / Link Pertemuan",
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Color(0x993D2722),
@@ -797,30 +717,114 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
                                   color: const Color(0xFFF8F4F1),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: Text(
-                                  '"${_wawancara?['catatan']}"',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0x993D2722),
-                                  ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF805000),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(
+                                        Icons.location_on_rounded,
+                                        color: Color(0xFFFBB041),
+                                        size: 22,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _data?['nama_kafe'] ?? '-',
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF2D1B18),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            _wawancara?['lokasi'] ?? '-',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0x993D2722),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        ],
-                      ] else ...[
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
-                          child: Center(
-                            child: Text(
-                              "Data jadwal wawancara belum tersedia.",
-                              style: TextStyle(color: Colors.grey),
+                          const SizedBox(height: 14),
+
+                          // Tanggal & Waktu
+                          _buildPopupDetailRow(
+                            "Tanggal & Waktu",
+                            _formatTanggal(
+                              _wawancara?['tanggal'] ??
+                                  _wawancara?['waktu_wawancara'],
+                              denganJam: true,
+                            ),
+                            Icons.access_time_rounded,
+                          ),
+
+                          if (_wawancara?['catatan'] != null &&
+                              (_wawancara?['catatan']?.toString().isNotEmpty ??
+                                  false)) ...[
+                            const SizedBox(height: 14),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 4, bottom: 6),
+                                  child: Text(
+                                    "Catatan Tambahan",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0x993D2722),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8F4F1),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    '"${_wawancara?['catatan']}"',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0x993D2722),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ] else ...[
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(
+                              child: Text(
+                                "Data jadwal wawancara belum tersedia.",
+                                style: TextStyle(color: Colors.grey),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
+                        const SizedBox(height: 20),
                       ],
-                      const SizedBox(height: 20),
-                    ],
+                    ),
                   ),
                 ),
 
@@ -938,6 +942,7 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
+        centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
@@ -965,7 +970,19 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeaderCard(tanggalLamar),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
+              TrackingScene(
+                status: (_data?['status_saat_ini'] ?? _data?['status'] ?? 'Diproses')
+                    .toString(),
+                namaKafe: (_data?['nama_kafe'] ?? 'Kafe').toString(),
+                riwayat: _timelineData
+                    .map((e) => (e['status'] ?? '').toString().toLowerCase())
+                    .toSet(),
+                jadwal: _wawancara?['tanggal_wawancara'] == null
+                    ? null
+                    : 'Jadwal: ${_formatTanggal(_wawancara!['tanggal_wawancara'])}',
+              ),
+              const SizedBox(height: 24),
 
               const Center(
                 child: Text(
@@ -1043,6 +1060,7 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
                           description: description,
                           isLast: index == _timelineData.length - 1,
                           hasAction: hasAction,
+                          status: statusLog,
                         );
                       },
                     ),
@@ -1224,13 +1242,18 @@ class _TrackingTimelineScreenState extends State<TrackingTimelineScreen> {
     required String description,
     required bool isLast,
     bool hasAction = false,
+    required String status,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Column(
           children: [
-            Container(
+            // Langkah terbaru beranimasi, langkah lama tetap ikon diam
+            if (isLast)
+              StatusAnimation(status: status, size: 45)
+            else
+              Container(
               width: 45,
               height: 45,
               decoration: const BoxDecoration(

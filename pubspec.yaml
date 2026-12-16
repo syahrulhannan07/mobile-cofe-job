@@ -74,18 +74,19 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/logo_cofe_job.png
+    - assets/logo/
     - assets/icon_chatbot.png
     - assets/banner_home1.png
     - assets/banner_home2.png
     - assets/banner_home3.png
 
 flutter_native_splash:
-  color: "#FFFFFF" # Warna background loading (bisa disesuaikan dengan AppColors)
-  image: assets/icon_app.png
+  color: "#FBF7F2" # Krem terang, sama dengan latar splash animasi
+  image: assets/logo_cofe_job.png
   android_12:
-    image: assets/icon_app.png
-    color: "#FFFFFF"
-  web: false
+    image: assets/logo_cofe_job.png
+    color: "#FBF7F2"
+  web: true
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

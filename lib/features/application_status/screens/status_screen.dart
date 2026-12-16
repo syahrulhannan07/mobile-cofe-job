@@ -1,4 +1,4 @@
-// lib/features/home/screens/status_screen.dart
+// lib/features/application_status/screens/status_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -139,6 +139,22 @@ class _StatusScreenState extends State<StatusScreen> {
     }
   }
 
+  String _buildLogoUrl(String? raw) {
+    if (raw == null) return '';
+    String s = raw.trim().replaceAll(RegExp(r'[\r\n\t]+'), '');
+    if (s.isEmpty) return '';
+
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+
+    String base = ApiConfig.baseUrl.trim();
+    if (base.endsWith('/')) base = base.substring(0, base.length - 1);
+    final storageRoot = base.replaceFirst(RegExp(r'(/api(/v\d+)?)$'), '');
+
+    if (s.startsWith('/')) return '$storageRoot$s';
+    if (s.contains('storage/')) return '$storageRoot/$s';
+    return '$storageRoot/storage/$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     List<dynamic> dataTerpilih = dataLamaran.where((item) {
@@ -229,43 +245,30 @@ class _StatusScreenState extends State<StatusScreen> {
                           debugPrint("=== [Status] Item data: $item ===");
 
                           // Coba semua kemungkinan field key logo dari backend
-                          String? rawLogo =
-                              item['logo_kafe'] ?? // website pakai ini
-                              item['logo_perusahaan'] ?? // fallback 1
-                              item['logo'] ?? // fallback 2
-                              item['foto_kafe'] ?? // fallback 3
-                              item['foto_perusahaan'] ?? // fallback 4
-                              item['perusahaan']?['logo_perusahaan'] ?? // nested
-                              item['kafe']?['logo_kafe']; // nested fallback
+                          final logoCandidates = [
+                            item['logo_kafe'], // website pakai ini
+                            item['logo_perusahaan'], // fallback 1
+                            item['logo'], // fallback 2
+                            item['foto_kafe'], // fallback 3
+                            item['foto_perusahaan'], // fallback 4
+                            item['perusahaan']?['logo_perusahaan'], // nested
+                            item['kafe']?['logo_kafe'], // nested fallback
+                          ];
+
+                          String? rawLogo;
+                          for (final candidate in logoCandidates) {
+                            final value = candidate?.toString().trim();
+                            if (value != null && value.isNotEmpty) {
+                              rawLogo = value;
+                              break;
+                            }
+                          }
 
                           debugPrint(
                             "=== [Status] Raw logo value: $rawLogo ===",
                           );
 
-                          String? finalLogoUrl;
-                          if (rawLogo != null &&
-                              rawLogo.toString().isNotEmpty) {
-                            final String raw = rawLogo.toString();
-                            if (raw.startsWith('http://') ||
-                                raw.startsWith('https://')) {
-                              // Sudah URL lengkap — langsung pakai
-                              finalLogoUrl = raw;
-                            } else {
-                              // Path relatif — gabungkan dengan base URL
-                              // Ambil domain dari ApiConfig (potong di '/api')
-                              final String baseUrl = ApiConfig.baseUrl
-                                  .replaceAll(RegExp(r'/api.*$'), '');
-                              final String cleanPath = raw.startsWith('/')
-                                  ? raw.substring(1)
-                                  : raw;
-                              finalLogoUrl = "$baseUrl/storage/$cleanPath";
-
-                              // Jika sudah ada 'storage/' di path, jangan dobel
-                              if (raw.contains('storage/')) {
-                                finalLogoUrl = "$baseUrl/$cleanPath";
-                              }
-                            }
-                          }
+                          final String finalLogoUrl = _buildLogoUrl(rawLogo);
 
                           debugPrint(
                             "=== [Status] Final logo URL: $finalLogoUrl ===",
@@ -512,47 +515,15 @@ class _StatusScreenState extends State<StatusScreen> {
                 height: 50,
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  shape: BoxShape.circle,
                 ),
                 child: logoUrl != null && logoUrl.isNotEmpty
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          logoUrl,
-                          fit: BoxFit.cover,
-                          width: 50,
-                          height: 50,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white.withValues(alpha: 0.6),
-                                  value:
-                                      loadingProgress.expectedTotalBytes != null
-                                      ? loadingProgress.cumulativeBytesLoaded /
-                                            loadingProgress.expectedTotalBytes!
-                                      : null,
-                                ),
-                              ),
-                            );
-                          },
-                          errorBuilder: (c, e, s) {
-                            debugPrint(
-                              "=== [Status] Logo gagal dimuat: $logoUrl — Error: $e ===",
-                            );
-                            return const Icon(
-                              Icons.coffee,
-                              color: Colors.white,
-                              size: 28,
-                            );
-                          },
-                        ),
-                      )
-                    : const Icon(Icons.coffee, color: Colors.white, size: 28),
+                    ? _CompanyLogo(url: logoUrl)
+                    : const Icon(
+                        Icons.business_rounded,
+                        color: Colors.white70,
+                        size: 26,
+                      ),
               ),
               const SizedBox(width: 15),
               Expanded(
@@ -643,6 +614,80 @@ class _StatusScreenState extends State<StatusScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CompanyLogo extends StatefulWidget {
+  const _CompanyLogo({required this.url});
+
+  final String url;
+
+  @override
+  State<_CompanyLogo> createState() => _CompanyLogoState();
+}
+
+class _CompanyLogoState extends State<_CompanyLogo> {
+  int _retryCount = 0;
+  bool _autoRetried = false;
+
+  void _retry() {
+    if (mounted) setState(() => _retryCount++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: Image.network(
+        widget.url,
+        key: ValueKey(_retryCount),
+        fit: BoxFit.cover,
+        width: 50,
+        height: 50,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Center(
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white.withValues(alpha: 0.6),
+                value: loadingProgress.expectedTotalBytes != null
+                    ? loadingProgress.cumulativeBytesLoaded /
+                        loadingProgress.expectedTotalBytes!
+                    : null,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          debugPrint(
+            "=== [Status] Logo gagal dimuat: ${widget.url} — Error: $error ===",
+          );
+          if (!_autoRetried) {
+            _autoRetried = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              Future.delayed(const Duration(milliseconds: 600), () {
+                if (mounted) _retry();
+              });
+            });
+          }
+          return Semantics(
+            button: true,
+            label: 'Muat ulang logo',
+            child: GestureDetector(
+              onTap: _retry,
+              child: const Icon(
+                Icons.business_rounded,
+                color: Colors.white70,
+                size: 26,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

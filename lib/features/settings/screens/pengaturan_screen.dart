@@ -317,6 +317,7 @@ class _UbahEmailScreenState extends State<UbahEmailScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
+        centerTitle: true,
         title: const Text(
           "Ubah Alamat Email",
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -513,6 +514,7 @@ class _UbahPasswordScreenState extends State<UbahPasswordScreen> {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
       appBar: AppBar(
+        centerTitle: true,
         title: const Text(
           "Ganti Password",
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

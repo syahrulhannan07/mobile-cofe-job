@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../controllers/apply_job_controller.dart';
 import '../apply_job_avatar.dart';
 import '../apply_job_colors.dart';
-import '../apply_job_form_fields.dart';
+import '../../../../home/widgets/coffee_drip_card.dart';
 
 class ApplyProfileStep extends StatelessWidget {
   final ApplyJobController controller;
@@ -50,31 +50,20 @@ class ApplyProfileStep extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 25),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'IDENTITAS PRIBADI',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-            ),
-            if (!controller.isEditingMaster)
-              IconButton(
-                icon: const Icon(
-                  Icons.edit_note_rounded,
-                  color: applyGold,
-                ),
-                onPressed: () => controller.setMasterEditing(true),
-              ),
-          ],
-        ),
-        const Divider(),
-        const SizedBox(height: 8),
-        ApplyInputField(
+        const SizedBox(height: 20),
+        CoffeeDripCard(
+          shape: CoffeeShape.tetesTengah,
+          title: 'Identitas Pribadi',
+          actionLabel: 'Edit',
+          actionIcon: Icons.edit_note_rounded,
+          onAction: controller.isEditingMaster
+              ? null
+              : () => controller.setMasterEditing(true),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+        CoffeeInput(
+          icon: Icons.person_outline,
           label: 'Nama Lengkap',
           hint: 'Masukkan nama lengkap',
           controller: controller.namaController,
@@ -88,7 +77,8 @@ class ApplyProfileStep extends StatelessWidget {
                   )
               : null,
           child: AbsorbPointer(
-            child: ApplyDateField(
+            child: CoffeeInput(
+              icon: Icons.calendar_month_rounded,
               label: 'Tanggal Lahir',
               hint: 'YYYY-MM-DD',
               controller: controller.ttlController,
@@ -96,25 +86,15 @@ class ApplyProfileStep extends StatelessWidget {
             ),
           ),
         ),
-        const Text(
-          'Jenis Kelamin',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
-            color: applyBrown,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: !controller.isEditingMaster
-                ? Colors.grey[100]
-                : applyFieldBackground,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: DropdownButtonHideUnderline(
+        InputDecorator(
+                decoration: coffeeFieldDecoration(
+                  label: 'Jenis Kelamin',
+                  icon: Icons.wc_rounded,
+                  enabled: controller.isEditingMaster,
+                ),
+                child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
+                    isDense: true,
               value: controller.jenisKelamin,
               isExpanded: true,
               icon: Icon(
@@ -140,21 +120,24 @@ class ApplyProfileStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 15),
-        ApplyInputField(
+        CoffeeInput(
+          icon: Icons.phone_outlined,
           label: 'Nomor Telepon',
           hint: 'Masukkan nomor telepon aktif',
           controller: controller.noTelpController,
           keyboardType: TextInputType.phone,
           readOnly: !controller.isEditingMaster,
         ),
-        ApplyInputField(
+        CoffeeInput(
+          icon: Icons.home_outlined,
           label: 'Alamat',
           hint: 'Jl. Contoh No 08',
           isTextArea: true,
           controller: controller.alamatController,
           readOnly: !controller.isEditingMaster,
         ),
-        ApplyInputField(
+        CoffeeInput(
+          icon: Icons.notes_rounded,
           label: 'Tentang Saya',
           hint: 'Tulis deskripsi mengenai diri...',
           isTextArea: true,
@@ -170,7 +153,7 @@ class ApplyProfileStep extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: applyBrown),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(30),
                     ),
                   ),
                   child: const Text(
@@ -186,7 +169,7 @@ class ApplyProfileStep extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: applyBrown,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(30),
                     ),
                   ),
                   child: const Text(
@@ -197,39 +180,23 @@ class ApplyProfileStep extends StatelessWidget {
               ),
             ],
           ),
-        const SizedBox(height: 25),
-        const Text(
-          'KUALIFIKASI & RIWAYAT',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-            color: Colors.grey,
+            ],
           ),
         ),
-        const Divider(),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'PENDIDIKAN',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: applyBrown,
-              ),
-            ),
-            TextButton(
-              onPressed: controller.addPendidikanForm,
-              child: const Text(
-                '+ Tambah',
-                style: TextStyle(
-                  color: applyGold,
-                  fontWeight: FontWeight.bold,
+        CoffeeDripCard(
+          shape: CoffeeShape.tetesKanan,
+          title: 'Riwayat Pendidikan',
+          actionLabel: 'Tambah',
+          actionIcon: Icons.add_circle_outline,
+          onAction: controller.addPendidikanForm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (controller.pendidikanForms.isEmpty)
+                const Center(
+                  child: Text('Belum ada data pendidikan.',
+                      style: TextStyle(color: Colors.grey, fontSize: 13)),
                 ),
-              ),
-            ),
-          ],
-        ),
         ...controller.pendidikanForms.asMap().entries.map((entry) {
           final index = entry.key;
           final form = entry.value;
@@ -239,11 +206,7 @@ class ApplyProfileStep extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 15),
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: coffeeItemDecoration,
             child: Column(
               children: [
                 Row(
@@ -290,21 +253,24 @@ class ApplyProfileStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                ApplyInputField(
-                  label: 'NAMA INSTITUSI',
+                CoffeeInput(
+                  icon: Icons.school_outlined,
+                  label: 'Nama Institusi',
                   hint: 'Cth: Universitas X',
                   controller:
                       form['institusi'] as TextEditingController,
                   readOnly: !isEditing,
                 ),
-                ApplyInputField(
-                  label: 'JURUSAN',
+                CoffeeInput(
+                  icon: Icons.menu_book_outlined,
+                  label: 'Jurusan',
                   hint: 'Cth: Sistem Informasi',
                   controller: form['jurusan'] as TextEditingController,
                   readOnly: !isEditing,
                 ),
-                ApplyInputField(
-                  label: 'TINGKAT',
+                CoffeeInput(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Tingkat',
                   hint: 'Cth: S1',
                   controller: form['tingkat'] as TextEditingController,
                   readOnly: !isEditing,
@@ -321,8 +287,9 @@ class ApplyProfileStep extends StatelessWidget {
                                 )
                             : null,
                         child: AbsorbPointer(
-                          child: ApplyDateField(
-                            label: 'TAHUN MULAI',
+                          child: CoffeeInput(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'Tahun Mulai',
                             hint: 'YYYY-MM-DD',
                             controller: form['tahun_mulai']
                                 as TextEditingController,
@@ -342,8 +309,9 @@ class ApplyProfileStep extends StatelessWidget {
                                 )
                             : null,
                         child: AbsorbPointer(
-                          child: ApplyDateField(
-                            label: 'TAHUN SELESAI',
+                          child: CoffeeInput(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'Tahun Selesai',
                             hint: 'YYYY-MM-DD',
                             controller: form['tahun_selesai']
                                 as TextEditingController,
@@ -363,7 +331,7 @@ class ApplyProfileStep extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: applyBrown,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                       child: const Text(
@@ -379,29 +347,23 @@ class ApplyProfileStep extends StatelessWidget {
             ),
           );
         }),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'KEAHLIAN / SKILL',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: applyBrown,
-              ),
-            ),
-            TextButton(
-              onPressed: controller.addSkillForm,
-              child: const Text(
-                '+ Tambah',
-                style: TextStyle(
-                  color: applyGold,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        CoffeeDripCard(
+          shape: CoffeeShape.gelombangBawah,
+          title: 'Keahlian / Skill',
+          actionLabel: 'Tambah',
+          actionIcon: Icons.add_circle_outline,
+          onAction: controller.addSkillForm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (controller.skillForms.isEmpty)
+                const Center(
+                  child: Text('Belum ada data keahlian.',
+                      style: TextStyle(color: Colors.grey, fontSize: 13)),
+                ),
         ...controller.skillForms.asMap().entries.map((entry) {
           final index = entry.key;
           final form = entry.value;
@@ -411,18 +373,15 @@ class ApplyProfileStep extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: coffeeItemDecoration,
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(
-                      child: ApplyInputField(
-                        label: 'NAMA SKILL',
+                      child: CoffeeInput(
+                        icon: Icons.star_outline_rounded,
+                        label: 'Nama Skill',
                         hint: 'Cth: Keterampilan pelayanan',
                         controller:
                             form['nama_skill'] as TextEditingController,
@@ -455,7 +414,7 @@ class ApplyProfileStep extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: applyBrown,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                       child: const Text(
@@ -471,29 +430,23 @@ class ApplyProfileStep extends StatelessWidget {
             ),
           );
         }),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'PENGALAMAN KERJA',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-                color: applyBrown,
-              ),
-            ),
-            TextButton(
-              onPressed: controller.addPengalamanForm,
-              child: const Text(
-                '+ Tambah',
-                style: TextStyle(
-                  color: applyGold,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        CoffeeDripCard(
+          shape: CoffeeShape.tetesKiri,
+          title: 'Pengalaman Kerja',
+          actionLabel: 'Tambah',
+          actionIcon: Icons.add_circle_outline,
+          onAction: controller.addPengalamanForm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (controller.pengalamanForms.isEmpty)
+                const Center(
+                  child: Text('Belum ada data pengalaman kerja.',
+                      style: TextStyle(color: Colors.grey, fontSize: 13)),
+                ),
         ...controller.pengalamanForms.asMap().entries.map((entry) {
           final index = entry.key;
           final form = entry.value;
@@ -503,11 +456,7 @@ class ApplyProfileStep extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.only(bottom: 15),
             padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: coffeeItemDecoration,
             child: Column(
               children: [
                 Row(
@@ -554,15 +503,17 @@ class ApplyProfileStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                ApplyInputField(
-                  label: 'NAMA PERUSAHAAN',
+                CoffeeInput(
+                  icon: Icons.store_outlined,
+                  label: 'Nama Perusahaan',
                   hint: 'Cth: PT Makmur',
                   controller:
                       form['nama_perusahaan'] as TextEditingController,
                   readOnly: !isEditing,
                 ),
-                ApplyInputField(
-                  label: 'POSISI / JABATAN',
+                CoffeeInput(
+                  icon: Icons.badge_outlined,
+                  label: 'Posisi / Jabatan',
                   hint: 'Cth: Staff IT',
                   controller: form['posisi'] as TextEditingController,
                   readOnly: !isEditing,
@@ -579,8 +530,9 @@ class ApplyProfileStep extends StatelessWidget {
                                 )
                             : null,
                         child: AbsorbPointer(
-                          child: ApplyDateField(
-                            label: 'TAHUN MULAI',
+                          child: CoffeeInput(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'Tahun Mulai',
                             hint: 'YYYY-MM-DD',
                             controller: form['tanggal_mulai']
                                 as TextEditingController,
@@ -600,8 +552,9 @@ class ApplyProfileStep extends StatelessWidget {
                                 )
                             : null,
                         child: AbsorbPointer(
-                          child: ApplyDateField(
-                            label: 'TAHUN SELESAI',
+                          child: CoffeeInput(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'Tahun Selesai',
                             hint: 'YYYY-MM-DD',
                             controller: form['tanggal_selesai']
                                 as TextEditingController,
@@ -612,8 +565,9 @@ class ApplyProfileStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                ApplyInputField(
-                  label: 'DESKRIPSI PEKERJAAN',
+                CoffeeInput(
+                  icon: Icons.notes_rounded,
+                  label: 'Deskripsi Pekerjaan',
                   hint: 'Jelaskan peran kerja Anda',
                   controller: form['deskripsi'] as TextEditingController,
                   isTextArea: true,
@@ -628,7 +582,7 @@ class ApplyProfileStep extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: applyBrown,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                       child: const Text(
@@ -644,6 +598,9 @@ class ApplyProfileStep extends StatelessWidget {
             ),
           );
         }),
+            ],
+          ),
+        ),
         const SizedBox(height: 30),
       ],
     );

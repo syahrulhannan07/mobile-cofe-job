@@ -255,10 +255,10 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
               companyData: _activeData,
               isLoading: _isLoading,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             // Section lowongan
             _buildJobsSectionHeader(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             _buildJobsContent(),
             const SizedBox(height: 40),
           ],
@@ -768,6 +768,8 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen>
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: ListView.builder(
+        // Tanpa ini ListView menambah padding setinggi status bar + AppBar
+        padding: EdgeInsets.zero,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: _activeJobs.length,

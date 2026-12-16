@@ -1,4 +1,4 @@
-// lib/features/home/screens/lowongan_screen.dart
+// lib/features/jobs/screens/lowongan_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -203,40 +203,12 @@ class _LowonganScreenState extends State<LowonganScreen> {
             ),
             const SizedBox(height: 20),
 
-            // 2. Search Bar (disamakan dengan halaman Perusahaan)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _filterSearch,
-                decoration: InputDecoration(
-                  hintText: "Cari posisi lowongan...",
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.grey),
-                          onPressed: () {
-                            _searchController.clear();
-                            _filterSearch('');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
+              child: _buildSearchAndFilter(
+                  !_isLoading && _errorMessage.isEmpty),
             ),
-            if (!_isLoading && _errorMessage.isEmpty) ...[
-              const SizedBox(height: 14),
-              _buildLokasiFilter(),
-            ],
-            const SizedBox(height: 20),
-
-            // 3. Area Konten Utama List View
+            const SizedBox(height: 16),
             Expanded(child: _buildMainContent()),
           ],
         ),
@@ -244,66 +216,104 @@ class _LowonganScreenState extends State<LowonganScreen> {
     );
   }
 
-  Widget _buildLokasiFilter() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return CompositedTransformTarget(
-            link: _lokasiLink,
-            child: SizedBox(
-              height: 44,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => _toggleLokasiMenu(constraints.maxWidth),
-                  child: Ink(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF3EDE6),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFF818080)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 18,
-                          color: Color(0xFF4B2E2B),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _selectedLokasi ?? 'Lokasi',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: _selectedLokasi != null
-                                  ? const Color(0xFF4B2E2B)
-                                  : const Color(0xFFC69C6D),
-                            ),
-                          ),
-                        ),
-                        AnimatedRotation(
-                          turns: _lokasiMenuOpen ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 200),
-                          child: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 22,
-                            color: Color(0xFF4B2E2B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+  // Satu container: pencarian di kiri, filter lokasi di kanan
+  Widget _buildSearchAndFilter(bool siap) {
+    return CompositedTransformTarget(
+      link: _lokasiLink,
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.brownDark.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: _filterSearch,
+                textAlignVertical: TextAlignVertical.center,
+                style: const TextStyle(fontSize: 14, color: AppColors.textMain),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: false,
+                  hintText: 'Cari posisi...',
+                  hintStyle: const TextStyle(fontSize: 14, color: Colors.grey),
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Hapus pencarian',
+                          icon: const Icon(Icons.clear,
+                              size: 18, color: Colors.grey),
+                          onPressed: () {
+                            _searchController.clear();
+                            _filterSearch('');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
-          );
+            if (siap) _buildLokasiFilter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLokasiFilter() {
+    return Material(
+      color: AppColors.brownLight,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          _toggleLokasiMenu(240);
         },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(Icons.location_on_outlined,
+                    size: 18, color: AppColors.textMain),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 80),
+                  child: Text(
+                    _selectedLokasi ?? 'Lokasi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMain,
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _lokasiMenuOpen ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(Icons.keyboard_arrow_down_rounded,
+                      size: 20, color: AppColors.textMain),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -351,8 +361,8 @@ class _LowonganScreenState extends State<LowonganScreen> {
         CompositedTransformFollower(
           link: _lokasiLink,
           showWhenUnlinked: false,
-          targetAnchor: Alignment.bottomLeft,
-          followerAnchor: Alignment.topLeft,
+          targetAnchor: Alignment.bottomRight,
+          followerAnchor: Alignment.topRight,
           offset: const Offset(0, 6),
           child: Material(
             color: Colors.transparent,
@@ -500,150 +510,124 @@ class _LowonganScreenState extends State<LowonganScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.cardOutline.withValues(alpha: 0.5),
-                  width: 1,
-                ),
+                borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+                    color: AppColors.brownDark.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item['posisi'] ?? 'Posisi tidak ditentukan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textMain,
-                          ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: AppColors.brownLight.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          perusahaan['nama_perusahaan'] ?? 'Perusahaan Rahasia',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          gaji,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.orange,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
+                        child: logoUrl != null && logoUrl.isNotEmpty
+                            ? Image.network(
+                                logoUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.coffee_rounded,
+                                        color: AppColors.brownDark),
+                              )
+                            : const Icon(Icons.coffee_rounded,
+                                color: AppColors.brownDark),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 13,
-                              color: Colors.orange,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                item['updated_at'] != null
-                                    ? "Diperbarui: ${item['updated_at'].toString().substring(0, 10)}"
-                                    : "Aktif",
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                ),
+                            Text(
+                              item['posisi'] ?? 'Posisi tidak ditentukan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textMain,
                               ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              perusahaan['nama_perusahaan'] ??
+                                  'Perusahaan Rahasia',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12.5, color: Colors.grey),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 14,
-                              color: Colors.orange,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                item['lokasi'] ?? 'Indramayu',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
+                      const Icon(Icons.chevron_right_rounded,
+                          color: AppColors.brownDark),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    gaji,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.orange,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: AppColors.brownLight.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: logoUrl != null && logoUrl.isNotEmpty
-                          ? Image.network(
-                              logoUrl,
-                              fit: BoxFit.cover,
-                              loadingBuilder:
-                                  (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return const Center(
-                                      child: SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.brownDark,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(
-                                    Icons.coffee_rounded,
-                                    color: AppColors.brownDark,
-                                    size: 26,
-                                  ),
-                            )
-                          : const Icon(
-                              Icons.coffee_rounded,
-                              color: AppColors.brownDark,
-                              size: 26,
-                            ),
-                    ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _infoChip(Icons.location_on_outlined,
+                          item['lokasi'] ?? 'Indramayu'),
+                      _infoChip(
+                        Icons.calendar_today_outlined,
+                        item['updated_at'] != null
+                            ? 'Diperbarui ${item['updated_at'].toString().substring(0, 10)}'
+                            : 'Aktif',
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _infoChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.brownLight.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.brownDark),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: AppColors.textMain),
+            ),
+          ),
+        ],
       ),
     );
   }

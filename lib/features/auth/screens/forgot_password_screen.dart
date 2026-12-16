@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/colors.dart';
 import '../../../../features/auth/services/auth_service.dart';
-import '../widgets/coffee_auth_backdrop.dart';
+import '../widgets/coffee_auth_widgets.dart';
 
 /// Halaman Lupa Password — langkah 1: kirim email reset.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -72,86 +72,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const CoffeeAuthBackdrop(),
-          SizedBox.expand(
-            child: SafeArea(
-              child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            CoffeeHeader(title: 'Lupa Password', onBack: () => Navigator.pop(context)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
               child: Column(
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Material(
-                      color: const Color(0xFFFFFCF8),
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        onTap: () => Navigator.pop(context),
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFFE4D1B9),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back_rounded,
-                            color: Color(0xFF3B261C),
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Medallion Logo / Ikon
-                  Container(
-                    width: 100,
-                    height: 100,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFFCF8),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFE4D1B9),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF3B261C).withValues(alpha: 0.10),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Image.asset(
-                      'assets/logo_cofe_job.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.lock_reset_rounded,
-                        size: 48,
-                        color: Color(0xFF7B5E43),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
                   if (_status == 'form') _buildFormKirimEmail(),
                   if (_status == 'berhasil') _buildStatusBerhasil(),
                 ],
               ),
             ),
-          ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -161,26 +96,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       key: _formKey,
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF2E5D5),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE0C9A6)),
-            ),
-            child: const Text(
-              'PEMULIHAN AKUN',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.0,
-                color: Color(0xFF7B5E43),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           const Text(
-            'Lupa Password?',
+            'Reset Password',
             style: TextStyle(
               fontSize: 23,
               fontWeight: FontWeight.w800,
@@ -201,33 +118,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
           const SizedBox(height: 26),
 
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFCF8),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: const Color(0xFFE7D7C2)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF3B261C).withValues(alpha: 0.08),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
+          Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Alamat Email',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF3B261C),
-                    fontSize: 13.5,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-                const SizedBox(height: 8),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -236,50 +129,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     fontSize: 14.5,
                     fontWeight: FontWeight.w500,
                   ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: true,
-                    fillColor: const Color(0xFFFAF5EE),
-                    hintText: 'Masukkan email',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFFA68B77),
-                      fontSize: 13.5,
-                    ),
-                    prefixIcon: const Icon(
-                      Icons.email_outlined,
-                      size: 20,
-                      color: Color(0xFF7B5E43),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 15,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFE4D1B9),
-                        width: 1.1,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF7B5E43),
-                        width: 1.6,
-                      ),
-                    ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Colors.red),
-                    ),
-                    focusedErrorBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Colors.red,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
+                  decoration: coffeeInput('Masukkan email', Icons.email_outlined),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Email tidak boleh kosong.';
@@ -343,7 +193,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               ],
                             ),
                       color: _sedangMemproses ? Colors.grey.shade400 : null,
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(8),
                       boxShadow: _sedangMemproses
                           ? null
                           : [
@@ -362,7 +212,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         shadowColor: Colors.transparent,
                         disabledBackgroundColor: Colors.transparent,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                       child: _sedangMemproses
@@ -388,8 +238,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
               ],
             ),
-          ),
-        ],
+                  ],
       ),
     );
   }

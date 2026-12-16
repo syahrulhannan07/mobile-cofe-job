@@ -10,6 +10,7 @@ import '../../../core/constants/colors.dart';
 import '../../../core/network/api_config.dart';
 import '../../auth/services/auth_service.dart';
 import '../../auth/widgets/loading_kopi.dart';
+import '../widgets/coffee_drip_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -695,7 +696,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(25),
+                      padding: const EdgeInsets.all(18),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -751,32 +752,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           const SizedBox(height: 25),
 
-                          // --- HEADER FORM PROFIL PELAMAR ---
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                "Identitas Pribadi",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 18,
-                                  color: coffeeBrown,
-                                ),
-                              ),
-                              if (!_isEditingMaster)
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.edit_note_rounded,
-                                    color: coffeeBrown,
-                                    size: 28,
-                                  ),
-                                  onPressed: () =>
-                                      setState(() => _isEditingMaster = true),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 15),
-
+                          CoffeeDripCard(
+                            shape: CoffeeShape.tetesTengah,
+                            title: "Identitas Pribadi",
+                            actionLabel: "Edit",
+                            actionIcon: Icons.edit_note_rounded,
+                            onAction: _isEditingMaster
+                                ? null
+                                : () => setState(() => _isEditingMaster = true),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                           // --- FIELD FORM MASTER PROFIL ---
                           _buildTextField(
                             "Nama Lengkap",
@@ -811,39 +797,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
 
                           // Field Tentang Saya dimasukkan ke lingkup Master Profile
-                          const Text(
-                            "Tentang Saya",
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
                           TextField(
                             controller: _tentangSayaController,
                             maxLines: 4,
                             enabled: _isEditingMaster,
-                            decoration: InputDecoration(
-                              hintText:
-                                  "Ceritakan singkat tentang diri Anda...",
-                              filled: true,
-                              fillColor: _isEditingMaster
-                                  ? AppColors.brownLight.withValues(alpha: 0.2)
-                                  : Colors.grey[100],
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
-                                ),
-                              ),
-                            ),
+                            decoration: coffeeFieldDecoration(
+                                    label: 'Tentang Saya',
+                                    hint: 'Ceritakan singkat tentang diri Anda...',
+                                    enabled: _isEditingMaster),
                           ),
                           const SizedBox(height: 15),
 
@@ -904,16 +865,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ],
                             ),
                           ],
-
-                          const Divider(height: 40, thickness: 1),
+                              ],
+                            ),
+                          ),
 
                           // --- RIWAYAT PENDIDIKAN ---
-                          _buildSectionHeader(
-                            "Riwayat Pendidikan",
-                            () => _addPendidikanForm(),
-                          ),
-                          const SizedBox(height: 10),
-                          _pendidikanForms.isEmpty
+                          CoffeeDripCard(
+                            shape: CoffeeShape.tetesKanan,
+                            title: "Riwayat Pendidikan",
+                            actionLabel: "Tambah",
+                            actionIcon: Icons.add_circle_outline,
+                            onAction: () => _addPendidikanForm(),
+                            child: _pendidikanForms.isEmpty
                               ? _buildEmptyState("Belum ada data pendidikan.")
                               : ListView.builder(
                                   shrinkWrap: true,
@@ -1007,16 +970,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                   },
                                 ),
-
-                          const Divider(height: 40, thickness: 1),
-
-                          // --- SKILL / KEAHLIAN ---
-                          _buildSectionHeader(
-                            "Keahlian / Skill",
-                            () => _addSkillForm(),
                           ),
-                          const SizedBox(height: 10),
-                          _skillForms.isEmpty
+                          // --- SKILL / KEAHLIAN ---
+                          CoffeeDripCard(
+                            shape: CoffeeShape.gelombangBawah,
+                            title: "Keahlian / Skill",
+                            actionLabel: "Tambah",
+                            actionIcon: Icons.add_circle_outline,
+                            onAction: () => _addSkillForm(),
+                            child: _skillForms.isEmpty
                               ? _buildEmptyState("Belum ada data keahlian.")
                               : ListView.builder(
                                   shrinkWrap: true,
@@ -1082,16 +1044,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                   },
                                 ),
-
-                          const Divider(height: 40, thickness: 1),
-
-                          // --- PENGALAMAN KERJA ---
-                          _buildSectionHeader(
-                            "Pengalaman Kerja",
-                            () => _addPengalamanForm(),
                           ),
-                          const SizedBox(height: 10),
-                          _pengalamanForms.isEmpty
+                          // --- PENGALAMAN KERJA ---
+                          CoffeeDripCard(
+                            shape: CoffeeShape.tetesKiri,
+                            title: "Pengalaman Kerja",
+                            actionLabel: "Tambah",
+                            actionIcon: Icons.add_circle_outline,
+                            onAction: () => _addPengalamanForm(),
+                            child: _pengalamanForms.isEmpty
                               ? _buildEmptyState(
                                   "Belum ada data pengalaman kerja.",
                                 )
@@ -1182,6 +1143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                   },
                                 ),
+                          ),
                           const SizedBox(height: 40),
                         ],
                       ),
@@ -1194,37 +1156,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // --- REUSABLE COMPONENTS ---
-  Widget _buildSectionHeader(String title, VoidCallback onAdd) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-            color: Color(0xFF635147),
-          ),
-        ),
-        TextButton.icon(
-          onPressed: onAdd,
-          icon: const Icon(
-            Icons.add_circle_outline,
-            color: Color(0xFF635147),
-            size: 20,
-          ),
-          label: const Text(
-            "Tambah",
-            style: TextStyle(
-              color: Color(0xFF635147),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildEmptyState(String msg) {
     return Center(
       child: Padding(
@@ -1249,18 +1180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        border: Border.all(color: AppColors.brownLight.withValues(alpha: 0.4)),
-      ),
+      decoration: coffeeItemDecoration,
       child: Stack(
         children: [
           Padding(padding: const EdgeInsets.only(top: 25), child: child),
@@ -1312,35 +1232,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 6),
           TextField(
             controller: controller,
             keyboardType: keyboardType,
             enabled: enabled,
-            decoration: InputDecoration(
-              hintText: hint,
-              filled: !enabled,
-              fillColor: enabled ? Colors.transparent : Colors.grey[100],
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 15,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey[300]!),
-              ),
-            ),
+            decoration: coffeeFieldDecoration(
+              label: label, hint: hint, enabled: enabled),
           ),
         ],
       ),
@@ -1358,40 +1255,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 6),
           TextField(
             controller: controller,
             readOnly: true,
             enabled: enabled,
             onTap: enabled ? () => _selectDate(context, controller) : null,
-            decoration: InputDecoration(
-              hintText: hint,
-              filled: !enabled,
-              fillColor: enabled ? Colors.transparent : Colors.grey[100],
-              suffixIcon: Icon(
-                Icons.calendar_month_rounded,
-                color: enabled ? const Color(0xFF635147) : Colors.grey,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 15,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey[300]!),
-              ),
-            ),
+            decoration: coffeeFieldDecoration(
+              label: label, hint: hint, enabled: enabled,
+              icon: Icons.calendar_month_rounded),
           ),
         ],
       ),
@@ -1409,15 +1280,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 6),
           DropdownButtonFormField<String>(
             initialValue: controller.text.isEmpty ? null : controller.text,
             items: items
@@ -1429,21 +1291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onChanged: enabled
                 ? (value) => setState(() => controller.text = value ?? '')
                 : null,
-            decoration: InputDecoration(
-              filled: !enabled,
-              fillColor: enabled ? Colors.transparent : Colors.grey[100],
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 15,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.grey[300]!),
-              ),
-            ),
+            decoration: coffeeFieldDecoration(label: label, enabled: enabled),
           ),
         ],
       ),
@@ -1464,17 +1312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fontSize: 14,
           color: readOnly ? Colors.grey[600] : Colors.black,
         ),
-        decoration: InputDecoration(
-          labelText: hint,
-          labelStyle: TextStyle(color: Colors.grey[600], fontSize: 13),
-          filled: readOnly,
-          fillColor: readOnly ? Colors.grey[100] : Colors.transparent,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
+        decoration: coffeeFieldDecoration(label: hint, enabled: !readOnly),
       ),
     );
   }
@@ -1487,20 +1325,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         readOnly: true,
         onTap: () => _selectDate(context, controller),
         style: const TextStyle(fontSize: 14),
-        decoration: InputDecoration(
-          labelText: hint,
-          suffixIcon: const Icon(
-            Icons.calendar_month_rounded,
-            size: 18,
-            color: Color(0xFF635147),
-          ),
-          labelStyle: TextStyle(color: Colors.grey[600], fontSize: 13),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        ),
+        decoration: coffeeFieldDecoration(
+          label: hint, icon: Icons.calendar_month_rounded),
       ),
     );
   }

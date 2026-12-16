@@ -187,42 +187,14 @@ class _PerusahaanScreenState extends State<PerusahaanScreen> {
             ),
             const SizedBox(height: 20),
 
-            // 2. Search Bar Terintegrasi
+            // 2. Search Bar & Filter Lokasi (satu container, samakan dengan Lowongan)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
-                controller: _searchController,
-                onChanged: _filterSearch,
-                decoration: InputDecoration(
-                  hintText: "Cari Perusahaan...",
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.grey),
-                          onPressed: () {
-                            _searchController.clear();
-                            _filterSearch('');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
+              child: _buildSearchAndFilter(
+                _locationsOf(_allPerusahaan).isNotEmpty,
               ),
             ),
-            const SizedBox(height: 20),
-
-            if (_locationsOf(_allPerusahaan).isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _buildLokasiFilter(),
-              ),
-              const SizedBox(height: 20),
-            ],
+            const SizedBox(height: 16),
 
             // 3. Daftar Perusahaan Menggunakan FutureBuilder
             Expanded(
@@ -307,62 +279,114 @@ class _PerusahaanScreenState extends State<PerusahaanScreen> {
     );
   }
 
-  Widget _buildLokasiFilter() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return CompositedTransformTarget(
-          link: _lokasiLink,
-          child: SizedBox(
-            height: 44,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => _toggleLokasiMenu(constraints.maxWidth),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3EDE6),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFF818080)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: Color(0xFF4B2E2B),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _selectedLokasi ?? 'Lokasi',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFC69C6D),
+  // Satu container: pencarian di kiri, filter lokasi di kanan
+  Widget _buildSearchAndFilter(bool siap) {
+    return CompositedTransformTarget(
+      link: _lokasiLink,
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.brownDark.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                onChanged: _filterSearch,
+                textAlignVertical: TextAlignVertical.center,
+                style: const TextStyle(fontSize: 14, color: AppColors.textMain),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: false,
+                  hintText: 'Cari perusahaan...',
+                  hintStyle: const TextStyle(fontSize: 14, color: Colors.grey),
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Hapus pencarian',
+                          icon: const Icon(
+                            Icons.clear,
+                            size: 18,
+                            color: Colors.grey,
                           ),
-                        ),
-                      ),
-                      AnimatedRotation(
-                        turns: _lokasiMenuOpen ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 22,
-                          color: Color(0xFF4B2E2B),
-                        ),
-                      ),
-                    ],
-                  ),
+                          onPressed: () {
+                            _searchController.clear();
+                            _filterSearch('');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
+            if (siap) _buildLokasiFilter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLokasiFilter() {
+    return Material(
+      color: AppColors.brownLight,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          _toggleLokasiMenu(240);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: AppColors.textMain,
+                ),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 80),
+                  child: Text(
+                    _selectedLokasi ?? 'Lokasi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textMain,
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _lokasiMenuOpen ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: AppColors.textMain,
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -409,8 +433,8 @@ class _PerusahaanScreenState extends State<PerusahaanScreen> {
         CompositedTransformFollower(
           link: _lokasiLink,
           showWhenUnlinked: false,
-          targetAnchor: Alignment.bottomLeft,
-          followerAnchor: Alignment.topLeft,
+          targetAnchor: Alignment.bottomRight,
+          followerAnchor: Alignment.topRight,
           offset: const Offset(0, 6),
           child: Material(
             color: Colors.transparent,
