@@ -53,6 +53,9 @@ jobs:
       - name: 📦 Install Dependencies
         run: flutter pub get
 
+      - name: 🎨 Generate Native Splash
+        run: dart run flutter_native_splash:create
+
       - name: 🧪 Run Tests
         run: flutter test
 
