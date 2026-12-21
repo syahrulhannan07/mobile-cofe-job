@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/storage_url.dart';
@@ -103,6 +104,14 @@ class ApplyJobController extends ChangeNotifier {
         debugPrint('Gagal memuat pertanyaan seleksi: $error');
       }
 
+      // Seed email dari sesi login: endpoint profil tidak selalu
+      // mengembalikan email, jadi Review tetap benar walau fetch gagal.
+      final storedSeedEmail = await _storedUserEmail();
+      if (_disposed) return false;
+      if (storedSeedEmail.isNotEmpty) {
+        emailController.text = storedSeedEmail;
+      }
+
       await fetchProfileData();
       return true;
     } on ApiException catch (error) {
@@ -132,6 +141,19 @@ class ApplyJobController extends ChangeNotifier {
     }
   }
 
+  /// Email akun yang disimpan saat login (`userEmail`).
+  ///
+  /// Login manual, Google, dan silent-refresh menulis key ini, sedangkan
+  /// endpoint profil pelamar tidak selalu mengembalikan email.
+  Future<String> _storedUserEmail() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getString('userEmail') ?? '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
   Future<void> fetchProfileData({
     bool refreshMaster = true,
     bool refreshEducation = true,
@@ -147,7 +169,16 @@ class ApplyJobController extends ChangeNotifier {
 
       if (refreshMaster) {
         namaController.text = profile['nama_lengkap']?.toString() ?? '';
-        emailController.text = profile['email']?.toString() ?? '';
+        // Email milik akun pengguna: bisa tidak ada/nested di payload
+        // profil. Fallback ke email sesi login, dan jangan timpa nilai
+        // yang sudah terisi dengan string kosong saat refresh profil.
+        final storedEmail = await _storedUserEmail();
+        if (_disposed) return;
+        final resolvedEmail =
+            profileEmailOf(profile, fallback: storedEmail);
+        if (resolvedEmail.isNotEmpty) {
+          emailController.text = resolvedEmail;
+        }
         ttlController.text = profile['tanggal_lahir']?.toString() ?? '';
 
         final gender = profile['jenis_kelamin']
